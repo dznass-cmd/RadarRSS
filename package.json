@@ -1,6 +1,6 @@
 {
   "name": "radar-rss",
-  "description": "Real-time dynamic RSS news reader with customizable modular blocks, AI curation & summaries powered by Google Gemini, native Android app, and Windows and Linux desktop support.",
+  "description": "Real-time dynamic RSS news reader with customizable modular blocks, AI curation & summaries powered by Google Gemini, native Android app, and macOS, Windows, and Linux desktop support.",
   "author": "Freebuff",
   "private": true,
   "version": "0.2.2-preview.1",
@@ -24,7 +24,10 @@
     "open:android": "npx cap open android",
     "build:linux": "npm run build && npm run make-icon && electron-builder --linux --x64 --publish never",
     "publish:linux": "npm run build && npm run make-icon && electron-builder --linux --x64 --publish always",
-    "test:desktop": "node --test tests/desktop-linux.test.cjs",
+    "build:mac": "npm run build && npm run make-icon && electron-builder --mac --publish never",
+    "build:mac:universal": "npm run build && npm run make-icon && electron-builder --mac --universal --publish never",
+    "publish:mac": "npm run build && npm run make-icon && electron-builder --mac --publish always",
+    "test:desktop": "node --test tests/desktop-linux.test.cjs tests/desktop-macos.test.cjs",
     "test:security": "tsx tests/security.test.ts",
     "test:notifications": "tsx tests/notifications.test.ts",
     "test:images": "tsx tests/images.test.ts"
@@ -79,6 +82,50 @@
         }
       },
       "executableName": "radar-rss"
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.news",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "entitlements": "electron/entitlements.mac.plist",
+      "entitlementsInherit": "electron/entitlements.mac.plist",
+      "darkModeSupport": true,
+      "minimumSystemVersion": "11.0",
+      "artifactName": "${name}-${version}-mac-${arch}.${ext}",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "${productName} ${version}",
+      "icon": "build/icon.icns",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   },
   "dependencies": {

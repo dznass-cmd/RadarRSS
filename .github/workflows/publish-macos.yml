@@ -1,0 +1,71 @@
+name: Publish macOS Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-macos-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:desktop
+      - run: npm run lint
+      - run: npm run build:mac
+      - name: Test packaged application
+        run: node scripts/smoke-macos.cjs
+      - name: Setup Rust toolchain (Apple Silicon + Intel)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Build Tauri Universal macOS bundle
+        run: npx tauri build --target universal-apple-darwin
+      - name: Collect macOS artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          mkdir -p dist-macos
+          shopt -s nullglob
+          for f in release/*.dmg release/*.dmg.blockmap release/*-mac-*.zip release/*-mac-*.zip.blockmap release/latest-mac.yml; do
+            cp "$f" dist-macos/
+          done
+          dmg_files=(src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg)
+          if [ ${#dmg_files[@]} -gt 0 ]; then
+            cp "${dmg_files[0]}" "dist-macos/radar-rss-tauri-${version}-mac-universal.dmg"
+          fi
+          (cd src-tauri/target/universal-apple-darwin/release/bundle/macos && tar -czf "$GITHUB_WORKSPACE/dist-macos/radar-rss-tauri-${version}-mac-universal.app.tar.gz" *.app)
+      - name: Publish validated macOS packages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            python3 - <<'PYNOTES' > /tmp/macos-release-notes.md
+          from pathlib import Path
+          text = Path('CHANGELOG.md').read_text()
+          print(text.split('## [', 1)[1].split('\n', 1)[1].split('\n## [', 1)[0].strip())
+          PYNOTES
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Radar RSS $tag" --notes-file /tmp/macos-release-notes.md --draft
+          fi
+          shopt -s nullglob
+          assets=(dist-macos/*)
+          gh release upload "$tag" "${assets[@]}" --clobber
+          # Keep the release draft until the coordinated cross-platform publication.

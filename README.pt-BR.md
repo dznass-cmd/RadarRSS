@@ -7,6 +7,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black&style=flat-square)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://www.typescriptlang.org)
 [![Electron](https://img.shields.io/badge/Electron-Desktop-47848F?logo=electron&logoColor=white&style=flat-square)](https://www.electronjs.org)
+[![macOS](https://img.shields.io/badge/macOS-DMG%20%7C%20Apple%20Silicon%20%26%20Intel-000000?logo=apple&logoColor=white&style=flat-square)](https://github.com/dznass-cmd/RadarRSS/releases)
 [![Linux](https://img.shields.io/badge/Linux-AppImage%20%7C%20Deb-FCC624?logo=linux&logoColor=black&style=flat-square)](https://github.com/dznass-cmd/RadarRSS/releases)
 [![Rust](https://img.shields.io/badge/Rust-Tauri%202.0-DEA584?logo=rust&logoColor=black&style=flat-square)](https://github.com/dznass-cmd/RadarRSS/releases)
 [![Android](https://img.shields.io/badge/Android-APK%20Native-3DDC84?logo=android&logoColor=white&style=flat-square)](https://github.com/dznass-cmd/RadarRSS/releases)
@@ -15,13 +16,13 @@
 
 <br />
 
-**Agregador de notícias dinâmico e inteligente em tempo real com curadoria por Inteligência Artificial (Google Gemini), aplicativo desktop para Windows e Linux e aplicativo nativo para Android.**
+**Agregador de notícias dinâmico e inteligente em tempo real com curadoria por Inteligência Artificial (Google Gemini), aplicativo desktop para macOS, Windows e Linux e aplicativo nativo para Android.**
 
 [English](README.md) • **Português (Brasil)**
 
 <br />
 
-[📥 Baixar Aplicativo](#-download--instalação-windows-linux--android) • [💡 Dicas & Truques](#-dicas-e-truques-de-uso) • [🚀 Novidades v0.2.0](#-novidades-da-versão-v020) • [✨ Recursos](#-principais-recursos) • [🚀 Como Rodar](#-como-rodar-localmente) • [🤖 Configurar IA](#-configuração-de-ia-google-gemini) • [🔄 Atualizações](#-atualizações-automáticas)
+[📥 Baixar Aplicativo](#-download--instalação-macos-windows-linux--android) • [💡 Dicas & Truques](#-dicas-e-truques-de-uso) • [🚀 Novidades v0.2.0](#-novidades-da-versão-v020) • [✨ Recursos](#-principais-recursos) • [🚀 Como Rodar](#-como-rodar-localmente) • [🤖 Configurar IA](#-configuração-de-ia-google-gemini) • [🔄 Atualizações](#-atualizações-automáticas)
 
 <br /><br />
 
@@ -55,7 +56,7 @@ Utilizando o poder dos modelos de **Inteligência Artificial do Google Gemini**,
   - Análise contextual e detecção de urgência (*Breaking News*).
   - Tradução e sintetização instantânea de notícias internacionais.
 - 🖼️ **Exibição Inteligente de Imagens (`SafeImage`):** Extração robusta de mídias incorporadas (`media:content`, `enclosure`, tags HTML), resolução de links relativos, bloqueio de pixels rastreadores e fallback visual elegante em caso de indisponibilidade.
-- 🖥️ **Aplicativo Desktop Windows e Linux:** Janela nativa leve via Electron com atalhos, barra de título integrada e bandeja do sistema.
+- 🖥️ **Aplicativo Desktop macOS, Windows e Linux:** Janela nativa via Electron ou Rust/Tauri com barra de menus / bandeja do sistema, atalhos (`Cmd` no Mac, `Ctrl` nos demais) e monitoramento em segundo plano.
 - 📱 **Aplicativo Nativo Android:** Experiência móvel completa via Capacitor, com suporte a gestos de toque, temas escuro/claro e síntese de voz (TTS).
 - 🔄 **Atualizações Automáticas (Auto-Updater):** Atualização transparente em segundo plano através de GitHub Releases oficiais.
 - 🎨 **Interface Moderna & Flexível:**
@@ -71,18 +72,41 @@ Utilizando o poder dos modelos de **Inteligência Artificial do Google Gemini**,
 
 ---
 
-## 📥 Download & Instalação (Windows, Linux & Android)
+## 📥 Download & Instalação (macOS, Windows, Linux & Android)
 
 Você pode baixar a versão mais recente diretamente na seção de [Releases](https://github.com/dznass-cmd/RadarRSS/releases):
 
 | Plataforma | Versão | Descrição | Link |
 |---|---|---|:---:|
+| 🍎 macOS | 💿 **Apple Silicon & Intel (.dmg / .zip)** | Edição Desktop macOS nativa (`.dmg` para `arm64` M1–M4 e `x64` Intel) | [Baixar DMG (.dmg)](https://github.com/dznass-cmd/RadarRSS/releases/latest) |
+| 🦀 macOS | ⚡ **Edição Rust / Tauri Universal** | Bundle nativo universal macOS ultraleve (Apple Silicon + Intel) | [Baixar DMG Tauri (.dmg)](https://github.com/dznass-cmd/RadarRSS/releases/latest) |
 | 🐧 Linux | 📦 **AppImage Universal** | Executável portátil universal. Funciona em qualquer distro Linux | [Baixar AppImage (.AppImage)](https://github.com/dznass-cmd/RadarRSS/releases/latest) |
 | 🐧 Linux | 📦 **Pacote Debian / Ubuntu** | Pacote nativo `.deb` para Debian, Ubuntu, Linux Mint e Pop!_OS | [Baixar Deb (.deb)](https://github.com/dznass-cmd/RadarRSS/releases/latest) |
 | 🦀 Linux | ⚡ **Edição Rust / Tauri** | Binário nativo ultraleve (6.8 MB, 50% menos memória RAM) | [Baixar Binário Rust (.tar.gz)](https://github.com/dznass-cmd/RadarRSS/releases/latest) |
 | 🪟 Windows | 💿 **Instalador Oficial** | Recomendado. Cria atalhos e **recebe atualizações automáticas** | [Baixar Setup (.exe)](https://github.com/dznass-cmd/RadarRSS/releases/latest) |
 | 🪟 Windows | 💼 **Portátil** | Executável único. Roda diretamente sem necessidade de instalação | [Baixar Portátil (.exe)](https://github.com/dznass-cmd/RadarRSS/releases/latest) |
 | 📱 Android | 📦 **APK Nativo** | Aplicativo nativo para smartphones e tablets Android | [Baixar APK (.apk)](https://github.com/dznass-cmd/RadarRSS/releases/latest) |
+
+### Detalhes para macOS (Apple Silicon arm64 & Intel x64)
+
+- **Edição Electron (`.dmg` / `.zip`):** Baixe `radar-rss-<versao>-mac-arm64.dmg` (Macs M1/M2/M3/M4) ou `radar-rss-<versao>-mac-x64.dmg` (Macs Intel), abra a imagem `.dmg` e arraste o **Radar RSS** para `/Applications`.
+- **Edição Rust / Tauri Universal:** Baixe `radar-rss-tauri-<versao>-mac-universal.dmg` (requer macOS 11+ e Node.js instalado via Homebrew `/opt/homebrew/bin/node`, `/usr/local/bin/node`, `nvm` ou instalador oficial para o servidor local de RSS).
+- **Aviso do Gatekeeper (builds sem assinatura paga da Apple):** Se o macOS avisar *"Radar RSS está danificado e não pode ser aberto"* ou *"desenvolvedor não identificado"*, clique com o botão direito em **Radar RSS.app** em Aplicativos e escolha **Abrir**, ou rode uma vez no Terminal:
+  ```bash
+  xattr -cr "/Applications/Radar RSS.app"
+  ```
+- **Configuração e chave de IA:** Cole sua chave Gemini em **Configurações**, ou salve `GEMINI_API_KEY=sua_chave` em `~/Library/Application Support/Radar RSS/.env`.
+
+Para compilar localmente em um Mac com Node.js 22 e npm (ou Xcode Command Line Tools + Rust para Tauri):
+
+```bash
+npm ci
+npm run build:mac
+# Opcional Electron Universal (arm64 + x64 em um único DMG):
+npm run build:mac:universal
+# Opcional Rust / Tauri Universal para macOS:
+npx tauri build --target universal-apple-darwin
+```
 
 ### Detalhes para Linux (x64)
 
@@ -155,12 +179,12 @@ Aproveite ao máximo todos os recursos avançados do Radar RSS com estas dicas p
 ### 6. ⌨️ Atalhos de Teclado no Desktop
 | Atalho | Ação |
 |---|---|
-| <kbd>F5</kbd> ou <kbd>Ctrl + R</kbd> | Atualizar todos os feeds de notícias |
-| <kbd>Ctrl + F</kbd> | Focar instantaneamente na barra de busca |
-| <kbd>Ctrl + ,</kbd> | Abrir modal de Configurações |
-| <kbd>Ctrl + B</kbd> | Visualizar artigos favoritados/salvos |
-| <kbd>Ctrl + N</kbd> | Criar novo bloco customizado de notícias |
-| <kbd>Ctrl + D</kbd> | Alternar entre tema Claro e Escuro |
+| <kbd>F5</kbd> ou <kbd>Ctrl + R</kbd> / <kbd>⌘ + R</kbd> | Atualizar todos os feeds de notícias |
+| <kbd>Ctrl + F</kbd> / <kbd>⌘ + F</kbd> | Focar instantaneamente na barra de busca |
+| <kbd>Ctrl + ,</kbd> / <kbd>⌘ + ,</kbd> | Abrir modal de Configurações |
+| <kbd>Ctrl + B</kbd> / <kbd>⌘ + B</kbd> | Visualizar artigos favoritados/salvos |
+| <kbd>Ctrl + N</kbd> / <kbd>⌘ + N</kbd> | Criar novo bloco customizado de notícias |
+| <kbd>Ctrl + D</kbd> / <kbd>⌘ + D</kbd> | Alternar entre tema Claro e Escuro |
 | <kbd>Esc</kbd> | Fechar qualquer janela modal ou limpar busca |
 
 ---

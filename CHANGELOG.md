@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Native macOS desktop build support for Electron (`arm64` Apple Silicon & `x64` Intel `.dmg`/`.zip`, plus `--universal`) and Universal Rust/Tauri 2.0 bundles.
+- macOS application menu (`Radar RSS`, `Arquivo`, `Editar`, `Visualizar`, `Janela`) enabling native `Cmd+C`/`Cmd+V`/`Cmd+X`/`Cmd+A` editing and `Cmd` keyboard shortcuts across modals, Dock bounce notifications, Dock reopen handling, and `.icns` icon synchronization.
+- macOS entitlements (`electron/entitlements.mac.plist`), packaged macOS smoke test (`scripts/smoke-macos.cjs`), automated unit tests (`tests/desktop-macos.test.cjs`), and GitHub Actions CI/release workflows (`.github/workflows/macos.yml`, `.github/workflows/publish-macos.yml`).
+- Bundle `server.cjs` as a Tauri resource (`bundle.resources`), resolve Homebrew/nvm/Volta/fnm/asdf/mise Node.js locations when launched from macOS Finder/Dock, use `CommandOrControl+Shift+R` global shortcut, and handle macOS `RunEvent::Reopen`.
+- Show platform-aware shortcut hints (`⌘` on macOS, `Ctrl` elsewhere) in Navbar tooltips and Desktop Settings.
+
 ## [0.2.1] - 2026-11-14
 
 ### Security

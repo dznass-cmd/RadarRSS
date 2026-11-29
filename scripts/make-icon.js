@@ -17,6 +17,8 @@ mkdirSync(outDir, { recursive: true });
 const publicIconPath = join(rootDir, 'public', 'icon.png');
 const outIcoPath = join(outDir, 'icon.ico');
 const outPngPath = join(outDir, 'icon.png');
+const outIcnsPath = join(outDir, 'icon.icns');
+const tauriIcnsPath = join(rootDir, 'src-tauri', 'icons', 'icon.icns');
 
 const SIZES = [16, 24, 32, 48, 64, 128, 256];
 
@@ -271,5 +273,10 @@ if (existsSync(publicIconPath)) {
   generatePureNode();
   // Keep the original application artwork for Linux packaging and runtime icons.
   if (existsSync(publicIconPath)) copyFileSync(publicIconPath, outPngPath);
+}
+
+if (existsSync(tauriIcnsPath)) {
+  copyFileSync(tauriIcnsPath, outIcnsPath);
+  console.log('✓ Synchronized macOS icon to build/icon.icns');
 }
 

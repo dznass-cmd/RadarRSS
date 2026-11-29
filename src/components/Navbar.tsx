@@ -19,6 +19,7 @@ import {
 import { AppSettings } from '../types';
 import { getAccent } from '../utils/theme';
 import { getTranslation } from '../i18n/translations';
+import { getModifierKey, isMacOS } from '../utils/platform';
 
 interface NavbarProps {
   onRefreshAll: () => void;
@@ -77,6 +78,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const acc = getAccent(settings.accentColor);
   const t = getTranslation(settings.language);
+  const modKey = getModifierKey();
+  const isMac = isMacOS();
 
   const categoryTabs = [
     { id: 'all', label: t.nav.headlines },
@@ -147,7 +150,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               data-search-input="true"
               value={searchQuery ?? ''}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={`${t.nav.searchPlaceholder} (Ctrl+F)`}
+              placeholder={`${t.nav.searchPlaceholder} (${modKey}+F)`}
               className={`w-full pl-9 pr-8 py-1.5 text-xs font-medium rounded-xl border transition-all outline-none ${
                 settings.theme === 'dark'
                   ? 'bg-neutral-900/90 border-neutral-800 text-neutral-100 placeholder-neutral-500 focus:border-accent-500/50'
@@ -198,7 +201,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onRefreshAll}
               disabled={isRefreshing}
-              title={`${t.nav.autoRefreshIn} ${countdown}s. ${t.nav.refresh} (F5 / Ctrl+R)`}
+              title={`${t.nav.autoRefreshIn} ${countdown}s. ${t.nav.refresh} (${isMac ? '⌘+R' : 'F5 / Ctrl+R'})`}
               className={`flex min-h-10 min-w-10 justify-center items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl text-xs font-mono font-bold border transition-all ${
                 isRefreshing
                   ? `${acc.bgLight} ${acc.borderLight} ${acc.textDark}`
@@ -225,7 +228,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onOpenCreateBlock}
               className={`hidden sm:flex flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-2xl text-xs font-black uppercase tracking-wider ${acc.bg} ${acc.bgHover} text-black transition-all shadow-md`}
-              title={`${t.nav.newBlock} (Ctrl+N)`}
+              title={`${t.nav.newBlock} (${modKey}+N)`}
             >
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
               <span className="hidden sm:inline">{t.nav.newBlock}</span>
@@ -247,7 +250,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Bookmarks Quick Toggle */}
             <button
               onClick={onToggleBookmarks}
-              title={`${t.nav.bookmarks} (Ctrl+B)`}
+              title={`${t.nav.bookmarks} (${modKey}+B)`}
               className={`hidden sm:flex relative p-2 rounded-2xl border transition-all ${
                 showBookmarksOnly
                   ? `${acc.bgLight} ${acc.borderLight} ${acc.textDark}`
@@ -299,7 +302,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Settings */}
             <button
               onClick={onOpenSettings}
-              title={`${t.nav.settings} (Ctrl+,)`}
+              title={`${t.nav.settings} (${modKey}+,)`}
               className={`hidden sm:flex p-2 rounded-2xl border transition-all ${
                 settings.theme === 'dark'
                   ? 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:bg-neutral-800'

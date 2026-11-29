@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Settings, RotateCcw, Volume2, Clock, LayoutGrid, BellRing, Sparkles, AlertTriangle, Send, Info, Sun, Moon, Palette, Globe, CheckCircle2, Eye, EyeOff, Layers, Monitor, Keyboard, BookOpen } from 'lucide-react';
 import { AppSettings, AccentColor, DeduplicationSettings } from '../types';
 import { getTranslation } from '../i18n/translations';
+import { getModifierKey, isMacOS } from '../utils/platform';
 import {
   checkNotificationPermission,
   requestNotificationPermission,
@@ -53,6 +54,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
   const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
   const isDesktop = isElectron || isTauri;
+  const isMac = isMacOS();
+  const modKey = getModifierKey();
   const t = getTranslation(settings.language);
 
   useEffect(() => {
@@ -707,31 +710,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10px] font-mono">
                   <div className="flex items-center justify-between p-1.5 rounded-lg bg-accent-950/20 border border-accent-500/30 sm:col-span-2">
                     <span className="text-accent-300 font-bold truncate mr-2">{t.settings.desktop.shortcutGlobalToggle}</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-accent-500/20 text-accent-400 font-extrabold shrink-0 border border-accent-500/40">Ctrl+Shift+R</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-accent-500/20 text-accent-400 font-extrabold shrink-0 border border-accent-500/40">{modKey}+Shift+R</kbd>
                   </div>
                   <div className="flex items-center justify-between p-1.5 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
                     <span className="text-neutral-400 truncate mr-2">{t.settings.desktop.shortcutRefresh}</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">F5 / Ctrl+R</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">{isMac ? '⌘+R' : 'F5 / Ctrl+R'}</kbd>
                   </div>
                   <div className="flex items-center justify-between p-1.5 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
                     <span className="text-neutral-400 truncate mr-2">{t.settings.desktop.shortcutSearch}</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">Ctrl+F</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">{modKey}+F</kbd>
                   </div>
                   <div className="flex items-center justify-between p-1.5 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
                     <span className="text-neutral-400 truncate mr-2">{t.settings.desktop.shortcutSettings}</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">Ctrl+,</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">{modKey}+,</kbd>
                   </div>
                   <div className="flex items-center justify-between p-1.5 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
                     <span className="text-neutral-400 truncate mr-2">{t.settings.desktop.shortcutBookmarks}</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">Ctrl+B</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">{modKey}+B</kbd>
                   </div>
                   <div className="flex items-center justify-between p-1.5 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
                     <span className="text-neutral-400 truncate mr-2">{t.settings.desktop.shortcutNewBlock}</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">Ctrl+N</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">{modKey}+N</kbd>
                   </div>
                   <div className="flex items-center justify-between p-1.5 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
                     <span className="text-neutral-400 truncate mr-2">{t.settings.desktop.shortcutTheme}</span>
-                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">Ctrl+D</kbd>
+                    <kbd className="px-1.5 py-0.5 rounded bg-neutral-800 text-accent-400 font-bold shrink-0">{modKey}+D</kbd>
                   </div>
                 </div>
               </div>

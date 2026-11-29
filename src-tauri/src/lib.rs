@@ -6,11 +6,19 @@ use std::time::Duration;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager, WindowEvent,
+    AppHandle, Manager, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 static SERVER_CHILD: Mutex<Option<Child>> = Mutex::new(None);
+
+fn show_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
 
 fn which_node() -> String {
     if let Ok(out) = Command::new("which").arg("node").output() {
@@ -21,16 +29,53 @@ fn which_node() -> String {
             }
         }
     }
-    if let Ok(home) = std::env::var("HOME") {
-        let user_node = std::path::Path::new(&home).join(".local/nodejs/bin/node");
-        if user_node.exists() {
-            return user_node.to_string_lossy().to_string();
+
+    // macOS GUI apps launched from Finder/Dock inherit a minimal PATH without Homebrew or version managers.
+    let system_candidates = [
+        "/opt/homebrew/bin/node",
+        "/usr/local/bin/node",
+        "/opt/local/bin/node",
+    ];
+    for candidate in system_candidates {
+        if std::path::Path::new(candidate).exists() {
+            return candidate.to_string();
         }
     }
+
+    if let Ok(home) = std::env::var("HOME") {
+        let home_path = std::path::Path::new(&home);
+        let home_candidates = [
+            ".local/nodejs/bin/node",
+            ".volta/bin/node",
+            ".fnm/aliases/default/bin/node",
+            ".asdf/shims/node",
+            ".local/share/mise/shims/node",
+            ".mise/shims/node",
+        ];
+        for rel in home_candidates {
+            let candidate = home_path.join(rel);
+            if candidate.exists() {
+                return candidate.to_string_lossy().to_string();
+            }
+        }
+
+        let nvm_versions = home_path.join(".nvm/versions/node");
+        if let Ok(entries) = std::fs::read_dir(nvm_versions) {
+            let mut dirs: Vec<PathBuf> = entries
+                .filter_map(|e| e.ok().map(|entry| entry.path()))
+                .filter(|p| p.join("bin/node").exists())
+                .collect();
+            dirs.sort();
+            if let Some(latest) = dirs.pop() {
+                return latest.join("bin/node").to_string_lossy().to_string();
+            }
+        }
+    }
+
     "node".to_string()
 }
 
-fn ensure_server_running() {
+fn ensure_server_running(app: &AppHandle) {
     // Check if 127.0.0.1:3000 is already active
     if TcpStream::connect_timeout(
         &"127.0.0.1:3000".parse().unwrap(),
@@ -45,9 +90,14 @@ fn ensure_server_running() {
     // Prefer the current checkout when launched from the project directory.
     // An installed fallback may contain an older backend with different security settings.
     candidates.push(PathBuf::from("dist/server.cjs"));
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        candidates.push(resource_dir.join("server.cjs"));
+        candidates.push(resource_dir.join("dist/server.cjs"));
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("server.cjs"));
+            candidates.push(dir.join("../Resources/server.cjs"));
         }
     }
     if let Ok(home) = std::env::var("HOME") {
@@ -112,7 +162,7 @@ pub fn run() {
             }
 
             // Ensure background Node/Express server is active for RSS & article extraction APIs
-            ensure_server_running();
+            ensure_server_running(app.handle());
 
             // Create tray menu items
             let open_item = MenuItem::with_id(app, "open", "Abrir Radar RSS", true, None::<&str>)?;
@@ -128,13 +178,7 @@ pub fn run() {
                 .menu(&tray_menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
-                    "open" => {
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.unminimize();
-                            let _ = window.set_focus();
-                        }
-                    }
+                    "open" => show_main_window(app),
                     "hide" => {
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.hide();
@@ -158,17 +202,15 @@ pub fn run() {
                             if window.is_visible().unwrap_or(false) {
                                 let _ = window.hide();
                             } else {
-                                let _ = window.show();
-                                let _ = window.unminimize();
-                                let _ = window.set_focus();
+                                show_main_window(app);
                             }
                         }
                     }
                 })
                 .build(app)?;
 
-            // Register Global Shortcut (Ctrl+Shift+R or Command+Shift+R)
-            if let Ok(shortcut) = "Ctrl+Shift+R".parse::<Shortcut>() {
+            // Register Global Shortcut (Ctrl+Shift+R on Windows/Linux, Cmd+Shift+R on macOS)
+            if let Ok(shortcut) = "CommandOrControl+Shift+R".parse::<Shortcut>() {
                 let app_handle = app.handle().clone();
                 let _ = app.global_shortcut().on_shortcut(shortcut, move |_app, _shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
@@ -176,9 +218,7 @@ pub fn run() {
                             if window.is_visible().unwrap_or(false) {
                                 let _ = window.hide();
                             } else {
-                                let _ = window.show();
-                                let _ = window.unminimize();
-                                let _ = window.set_focus();
+                                show_main_window(&app_handle);
                             }
                         }
                     }
@@ -196,9 +236,18 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|_app_handle, event| {
-            if let tauri::RunEvent::Exit = event {
+        .run(|app_handle, event| match event {
+            tauri::RunEvent::Exit => {
                 cleanup_server();
+            }
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { has_visible_windows, .. } => {
+                if !has_visible_windows {
+                    show_main_window(app_handle);
+                }
+            }
+            _ => {
+                let _ = app_handle;
             }
         });
 }

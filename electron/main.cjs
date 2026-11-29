@@ -1,6 +1,6 @@
 // Electron main process for the "Radar RSS" desktop app.
 // Starts the bundled Express server (dist/server.cjs) on a free local port
-// and opens the app in a native window with Windows and Linux integration.
+// and opens the app in a native window with Windows, macOS, and Linux integration.
 const { app, BrowserWindow, shell, dialog, Menu, Tray, ipcMain, Notification, screen, clipboard, nativeImage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const { execFile } = require('child_process');
@@ -14,6 +14,7 @@ app.setName('Radar RSS');
 if (process.platform === 'win32') app.setAppUserModelId('com.dznasscmd.radarrss');
 if (process.platform === 'linux') app.setDesktopName('radar-rss.desktop');
 const { createAutoStart } = require('./autostart.cjs');
+const { buildMacMenuTemplate } = require('./macos-menu.cjs');
 const autoStart = createAutoStart(app);
 
 function getAppIconPaths() {
@@ -31,21 +32,25 @@ function getAppIconPaths() {
   ];
 
   let icoPath = null;
+  let icnsPath = null;
   let pngPath = null;
 
   for (const dir of searchDirs) {
     try {
       const ico = path.join(dir, 'icon.ico');
+      const icns = path.join(dir, 'icon.icns');
       const png = path.join(dir, 'icon.png');
       if (!icoPath && fs.existsSync(ico)) icoPath = ico;
+      if (!icnsPath && fs.existsSync(icns)) icnsPath = icns;
       if (!pngPath && fs.existsSync(png)) pngPath = png;
     } catch (_) {}
   }
 
   return {
     icoPath,
+    icnsPath,
     pngPath,
-    primaryIcon: process.platform === 'win32' ? (icoPath || pngPath) : (pngPath || icoPath),
+    primaryIcon: process.platform === 'win32' ? (icoPath || pngPath) : (pngPath || icnsPath || icoPath),
   };
 }
 
@@ -123,8 +128,10 @@ function registerWindowsShortcut(icoPath, pngPath) {
   }
 }
 
-// Linux packages can live in read-only directories; prefer writable user configuration.
-if (process.platform === 'linux') dotenv.config({ path: path.join(app.getPath('userData'), '.env') });
+// Packaged Linux and macOS bundles can live in read-only directories; prefer writable user configuration.
+if (process.platform === 'linux' || process.platform === 'darwin') {
+  dotenv.config({ path: path.join(app.getPath('userData'), '.env') });
+}
 // Also support .env next to the executable or the original AppImage.
 if (process.platform === 'linux' && process.env.APPIMAGE) {
   dotenv.config({ path: path.join(path.dirname(process.env.APPIMAGE), '.env') });
@@ -168,7 +175,11 @@ if (!gotTheLock) {
 } else {
   app.on('second-instance', (_event, commandLine) => {
     debugLog('second-instance triggered with args:', commandLine);
-    showAndFocusWindow();
+    if (!mainWindow && activeDistDir) {
+      createMainWindow({ isHidden: false });
+    } else {
+      showAndFocusWindow();
+    }
   });
 }
 
@@ -176,6 +187,10 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 let hasShownTrayBalloon = false;
+let activeServerUrl = null;
+let activeDistDir = null;
+let activeServerUp = false;
+let cachedIconState = { icoPath: null, icnsPath: null, pngPath: null, primaryIcon: null, appNativeImage: null };
 
 // --- Desktop Settings Persistence ---
 function getDesktopSettingsPath() {
@@ -264,15 +279,52 @@ function debouncedSaveWindowState() {
 
 function showAndFocusWindow() {
   debugLog('showAndFocusWindow called. mainWindow exists:', Boolean(mainWindow));
-  if (!mainWindow) return;
+  if (!mainWindow) {
+    if (activeDistDir) createMainWindow({ isHidden: false });
+    return;
+  }
+  if (process.platform === 'darwin' && app.dock) {
+    Promise.resolve(app.dock.show()).catch(() => {});
+  }
   debugLog('Before show - isMinimized:', mainWindow.isMinimized(), 'isVisible:', mainWindow.isVisible());
   if (mainWindow.isMinimized()) mainWindow.restore();
   if (!mainWindow.isVisible()) mainWindow.show();
-  mainWindow.setAlwaysOnTop(true);
-  mainWindow.show();
-  mainWindow.focus();
-  mainWindow.setAlwaysOnTop(false);
+  if (process.platform === 'darwin') {
+    app.focus({ steal: true });
+    mainWindow.focus();
+  } else {
+    mainWindow.setAlwaysOnTop(true);
+    mainWindow.show();
+    mainWindow.focus();
+    mainWindow.setAlwaysOnTop(false);
+  }
   debugLog('After show - isMinimized:', mainWindow.isMinimized(), 'isVisible:', mainWindow.isVisible(), 'bounds:', mainWindow.getBounds());
+}
+
+function sendCommandToWindow(channel, payload, { focusWindow = false } = {}) {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    if (!activeDistDir) return;
+    const win = createMainWindow({ isHidden: false });
+    if (win && !win.isDestroyed()) {
+      win.webContents.once('did-finish-load', () => {
+        if (!win.isDestroyed()) {
+          win.webContents.send(channel, payload);
+        }
+      });
+    }
+    return;
+  }
+
+  if (focusWindow) showAndFocusWindow();
+  if (mainWindow.webContents.isLoading()) {
+    mainWindow.webContents.once('did-finish-load', () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send(channel, payload);
+      }
+    });
+  } else {
+    mainWindow.webContents.send(channel, payload);
+  }
 }
 
 function getFreePort() {
@@ -312,7 +364,8 @@ function createTray(iconPath) {
       else if (icoPath) img = nativeImage.createFromPath(icoPath);
     }
     if (img && !img.isEmpty()) {
-      img = img.resize({ width: 16, height: 16 });
+      const traySize = process.platform === 'darwin' ? 18 : 16;
+      img = img.resize({ width: traySize, height: traySize });
     }
     tray = new Tray(img);
   } catch (err) {
@@ -322,6 +375,11 @@ function createTray(iconPath) {
 
   const updateContextMenu = () => {
     const isAutoStart = autoStart.get();
+    const autoStartLabel = process.platform === 'win32'
+      ? 'Iniciar com o Windows'
+      : process.platform === 'darwin'
+        ? 'Iniciar ao fazer login'
+        : 'Iniciar com o sistema';
     const contextMenu = Menu.buildFromTemplate([
       {
         label: `Radar RSS v${app.getVersion()}`,
@@ -334,11 +392,7 @@ function createTray(iconPath) {
       },
       {
         label: 'Atualizar Feeds Agora',
-        click: () => {
-          if (mainWindow && mainWindow.webContents) {
-            mainWindow.webContents.send('desktop:refresh-feeds');
-          }
-        },
+        click: () => sendCommandToWindow('desktop:refresh-feeds'),
       },
       { type: 'separator' },
       {
@@ -351,7 +405,7 @@ function createTray(iconPath) {
         },
       },
       {
-        label: process.platform === 'win32' ? 'Iniciar com o Windows' : 'Iniciar com o sistema',
+        label: autoStartLabel,
         type: 'checkbox',
         checked: isAutoStart,
         click: (item) => {
@@ -453,11 +507,55 @@ function setupContextMenu(window) {
   });
 }
 
+// --- Native macOS Application Menu ---
+function setupApplicationMenu() {
+  if (process.platform !== 'darwin') return;
+
+  if (typeof app.setAboutPanelOptions === 'function') {
+    app.setAboutPanelOptions({
+      applicationName: 'Radar RSS',
+      applicationVersion: app.getVersion(),
+      copyright: '© Freebuff / Radar RSS',
+    });
+  }
+
+  const menu = Menu.buildFromTemplate(buildMacMenuTemplate({
+    appName: 'Radar RSS',
+    onRefreshFeeds: () => sendCommandToWindow('desktop:refresh-feeds'),
+    onFocusSearch: () => sendCommandToWindow('desktop:focus-search', undefined, { focusWindow: true }),
+    onToggleBookmarks: () => sendCommandToWindow('desktop:toggle-bookmarks', undefined, { focusWindow: true }),
+    onOpenCreateBlock: () => sendCommandToWindow('desktop:open-create-block', undefined, { focusWindow: true }),
+    onToggleTheme: () => sendCommandToWindow('desktop:toggle-theme', undefined, { focusWindow: true }),
+    onOpenSettings: () => sendCommandToWindow('desktop:open-settings', undefined, { focusWindow: true }),
+    onCheckForUpdates: () => {
+      checkForUpdates().catch((err) => {
+        dialog.showMessageBox(mainWindow || undefined, {
+          type: 'info',
+          title: 'Atualizações',
+          message: 'Não foi possível verificar atualizações agora.',
+          detail: err?.message || String(err),
+        });
+      });
+    },
+  }));
+  Menu.setApplicationMenu(menu);
+}
+
 // --- In-App Desktop Keyboard Shortcuts ---
 function setupDesktopShortcuts(window) {
   window.webContents.on('before-input-event', (event, input) => {
-    // F5 or Ctrl+R (without Shift) -> Smooth feed refresh without full web reload
-    if ((input.key === 'F5' || (input.key === 'r' && (input.control || input.meta))) && !input.shift) {
+    // F5 works everywhere; on macOS Cmd+R/F/,/B/N/D are handled by the native app menu
+    // to prevent firing toggle actions twice.
+    if (input.key === 'F5' && !input.shift) {
+      event.preventDefault();
+      window.webContents.send('desktop:refresh-feeds');
+      return;
+    }
+
+    if (process.platform === 'darwin') return;
+
+    // Ctrl+R (without Shift) -> Smooth feed refresh without full web reload
+    if (input.key === 'r' && (input.control || input.meta) && !input.shift) {
       event.preventDefault();
       window.webContents.send('desktop:refresh-feeds');
       return;
@@ -551,7 +649,11 @@ function setupIpcHandlers() {
 
   ipcMain.handle('desktop:flash-frame', (_event, flag) => {
     if (mainWindow && !mainWindow.isFocused()) {
-      mainWindow.flashFrame(Boolean(flag));
+      if (process.platform === 'darwin' && app.dock) {
+        if (flag) app.dock.bounce('informational');
+      } else {
+        mainWindow.flashFrame(Boolean(flag));
+      }
     }
   });
 
@@ -589,26 +691,34 @@ function setupIpcHandlers() {
   });
 }
 
-app.whenReady().then(async () => {
-  const { icoPath, pngPath, primaryIcon } = getAppIconPaths();
-  registerWindowsAumid(icoPath, pngPath);
-  registerWindowsShortcut(icoPath, pngPath);
-  refreshWindowsIconCache();
+function loadActiveWindowUrl(win, { isHidden = false } = {}) {
+  if (!win || win.isDestroyed() || !activeDistDir) return;
+  if (activeServerUp && activeServerUrl) {
+    debugLog('Loading serverUrl:', activeServerUrl);
+    win.loadURL(activeServerUrl);
+  } else {
+    debugLog('Fallback loading index.html');
+    win.loadURL(`file://${path.join(activeDistDir, 'index.html')}`);
+  }
+  if (!isHidden) {
+    debugLog('Calling showAndFocusWindow after loadURL');
+    showAndFocusWindow();
+  }
+}
 
-  let appNativeImage = null;
-  if (primaryIcon) {
-    try {
-      appNativeImage = nativeImage.createFromPath(primaryIcon);
-    } catch (_) {}
+function createMainWindow({ isHidden = false, deferLoad = false } = {}) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (!isHidden) showAndFocusWindow();
+    return mainWindow;
   }
 
+  const { icoPath, primaryIcon, appNativeImage } = cachedIconState;
   const primaryDisplay = screen.getPrimaryDisplay();
   const workArea = primaryDisplay.workArea;
   const defaultWidth = Math.min(1380, workArea.width - 40);
   const defaultHeight = Math.min(840, workArea.height - 40);
 
   const windowState = loadWindowState();
-  const isHidden = process.argv.includes('--hidden');
 
   let initialWidth = windowState.width || defaultWidth;
   let initialHeight = windowState.height || defaultHeight;
@@ -643,7 +753,7 @@ app.whenReady().then(async () => {
     minHeight: 600,
     center: initialX === undefined,
     show: !isHidden,
-    autoHideMenuBar: true,
+    autoHideMenuBar: process.platform !== 'darwin',
     backgroundColor: '#0a0b0e',
     title: 'Radar RSS',
     icon: windowIcon,
@@ -655,7 +765,7 @@ app.whenReady().then(async () => {
     },
   });
 
-  if (process.platform !== 'win32' && appNativeImage && !appNativeImage.isEmpty()) {
+  if (process.platform === 'linux' && appNativeImage && !appNativeImage.isEmpty()) {
     try {
       mainWindow.setIcon(appNativeImage);
     } catch (_) {}
@@ -733,14 +843,46 @@ app.whenReady().then(async () => {
     }
   });
 
-  // Setup Windows features
   setupContextMenu(mainWindow);
   setupDesktopShortcuts(mainWindow);
+
+  if (!deferLoad) {
+    loadActiveWindowUrl(mainWindow, { isHidden });
+  }
+
+  return mainWindow;
+}
+
+app.whenReady().then(async () => {
+  const { icoPath, icnsPath, pngPath, primaryIcon } = getAppIconPaths();
+  registerWindowsAumid(icoPath, pngPath);
+  registerWindowsShortcut(icoPath, pngPath);
+  refreshWindowsIconCache();
+
+  let appNativeImage = null;
+  if (primaryIcon) {
+    try {
+      appNativeImage = nativeImage.createFromPath(primaryIcon);
+    } catch (_) {}
+  }
+
+  cachedIconState = { icoPath, icnsPath, pngPath, primaryIcon, appNativeImage };
+
+  if (process.platform === 'darwin' && app.dock && appNativeImage && !appNativeImage.isEmpty()) {
+    try {
+      app.dock.setIcon(appNativeImage);
+    } catch (_) {}
+  }
+
   setupIpcHandlers();
+  setupApplicationMenu();
 
   if (primaryIcon) {
     createTray(primaryIcon);
   }
+
+  const isHidden = process.argv.includes('--hidden');
+  createMainWindow({ isHidden, deferLoad: true });
 
   // A hidden launch must stay reachable even on desktops without a tray.
   if (isHidden && (!tray || !desktopSettings.minimizeToTray)) showAndFocusWindow();
@@ -748,6 +890,7 @@ app.whenReady().then(async () => {
   const port = await getFreePort();
   const appPath = app.getAppPath();
   const distDir = path.join(appPath, 'dist');
+  activeDistDir = distDir;
   process.env.DIST_PATH = distDir;
   process.env.PORT = String(port);
 
@@ -758,24 +901,12 @@ app.whenReady().then(async () => {
     console.error('[Electron Main] Failed to load server.cjs:', err);
   }
 
-  const serverUrl = `http://127.0.0.1:${port}`;
-  const isUp = await waitForServer(serverUrl);
+  activeServerUrl = `http://127.0.0.1:${port}`;
+  activeServerUp = await waitForServer(activeServerUrl);
 
-  debugLog('Server URL:', serverUrl, 'isUp:', isUp);
+  debugLog('Server URL:', activeServerUrl, 'isUp:', activeServerUp);
 
-  if (mainWindow) {
-    if (isUp) {
-      debugLog('Loading serverUrl:', serverUrl);
-      mainWindow.loadURL(serverUrl);
-    } else {
-      debugLog('Fallback loading index.html');
-      mainWindow.loadURL(`file://${path.join(distDir, 'index.html')}`);
-    }
-    if (!isHidden) {
-      debugLog('Calling showAndFocusWindow after loadURL');
-      showAndFocusWindow();
-    }
-  }
+  loadActiveWindowUrl(mainWindow, { isHidden });
 
   setupAutoUpdater();
 });
@@ -824,7 +955,7 @@ function setupAutoUpdater() {
   autoUpdater.on('update-downloaded', async (info) => {
     console.log(`[AutoUpdater] Downloaded ${info.version}`);
     const win = BrowserWindow.getAllWindows()[0];
-    const { response } = await dialog.showMessageBox(win, {
+    const dialogOpts = {
       type: 'info',
       title: 'Atualização disponível',
       message: `Nova versão ${info.version} baixada.`,
@@ -832,7 +963,8 @@ function setupAutoUpdater() {
       buttons: ['Reiniciar agora', 'Depois'],
       defaultId: 0,
       cancelId: 1,
-    });
+    };
+    const { response } = await (win ? dialog.showMessageBox(win, dialogOpts) : dialog.showMessageBox(dialogOpts));
     if (response === 0) {
       setImmediate(() => autoUpdater.quitAndInstall());
     }
@@ -861,7 +993,7 @@ app.on('window-all-closed', () => {
 
 app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) {
-    app.quit();
+    createMainWindow({ isHidden: false });
   } else {
     showAndFocusWindow();
   }
