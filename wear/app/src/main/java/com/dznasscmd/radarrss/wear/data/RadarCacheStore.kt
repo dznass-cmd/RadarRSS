@@ -76,6 +76,19 @@ class RadarCacheStore(context: Context) {
 
     fun loadLastUpdatedAt(): Long = prefs.getLong(KEY_LAST_UPDATED, 0L)
 
+    fun loadNotifiedIds(): Set<String> = prefs.getStringSet(KEY_NOTIFIED_IDS, emptySet())?.toSet() ?: emptySet()
+
+    fun saveNotifiedIds(ids: Set<String>) {
+        val trimmed = ids.toList().takeLast(MAX_TRACKED_IDS).toSet()
+        prefs.edit().putStringSet(KEY_NOTIFIED_IDS, trimmed).apply()
+    }
+
+    fun hasSeededNotifications(): Boolean = prefs.getBoolean(KEY_NOTIF_SEEDED, false)
+
+    fun markNotificationsSeeded() {
+        prefs.edit().putBoolean(KEY_NOTIF_SEEDED, true).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "radarrss_wear_cache"
         private const val KEY_FEEDS = "feeds_json"
@@ -85,6 +98,8 @@ class RadarCacheStore(context: Context) {
         private const val KEY_SETTINGS = "settings_json"
         private const val KEY_SYNC_ORIGIN = "sync_origin"
         private const val KEY_LAST_UPDATED = "last_updated_at"
+        private const val KEY_NOTIFIED_IDS = "notified_ids"
+        private const val KEY_NOTIF_SEEDED = "notifications_seeded"
         private const val MAX_TRACKED_IDS = 300
     }
 }

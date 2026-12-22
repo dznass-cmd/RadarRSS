@@ -10,19 +10,26 @@ import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 
 /**
  * Background listener receiving feeds, articles, bookmarks, and settings pushed by the
- * RadarRSS Android phone app. Automatically updates local cache and requests a Tile refresh.
+ * RadarRSS Android phone app. Automatically updates local cache, refreshes surfaces, and
+ * posts rich notifications for new eligible articles.
  */
 class WearDataListenerService : WearableListenerService() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         val cache = RadarCacheStore(applicationContext)
         var changed = false
+        var pushedArticles: List<com.dznasscmd.radarrss.wear.model.WatchArticle>? = null
 
         for (event in dataEvents) {
             if (event.type != DataEvent.TYPE_CHANGED) continue
@@ -44,6 +51,7 @@ class WearDataListenerService : WearableListenerService() {
                         if (articles.isNotEmpty()) {
                             val merged = RssFetcher.mergeAndSort(articles)
                             cache.saveArticles(merged, SyncOrigin.PHONE)
+                            pushedArticles = merged
                             changed = true
                         }
                     }
@@ -70,6 +78,12 @@ class WearDataListenerService : WearableListenerService() {
 
         if (changed) {
             notifyListenersAndTile()
+            pushedArticles?.let { list ->
+                serviceScope.launch {
+                    com.dznasscmd.radarrss.wear.notifications.WatchNotificationHelper
+                        .notifyIfEligible(applicationContext, list)
+                }
+            }
         }
     }
 
@@ -79,9 +93,14 @@ class WearDataListenerService : WearableListenerService() {
             try {
                 val articles = DataLayerContract.decodeArticles(payload)
                 if (articles.isNotEmpty()) {
+                    val merged = RssFetcher.mergeAndSort(articles)
                     RadarCacheStore(applicationContext)
-                        .saveArticles(RssFetcher.mergeAndSort(articles), SyncOrigin.PHONE)
+                        .saveArticles(merged, SyncOrigin.PHONE)
                     notifyListenersAndTile()
+                    serviceScope.launch {
+                        com.dznasscmd.radarrss.wear.notifications.WatchNotificationHelper
+                            .notifyIfEligible(applicationContext, merged)
+                    }
                 }
             } catch (_: Exception) {
                 // Ignore malformed message

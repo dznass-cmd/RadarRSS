@@ -10,10 +10,13 @@ It lives in the separate `wear/` Gradle project so the existing Capacitor Androi
   - **Standalone**: fetches RSS 2.0 / Atom feeds directly over Wi-Fi or LTE using the same 17 default RadarRSS feeds (`DefaultFeeds.kt`).
   - **Phone Companion Sync**: implements Google Play Services Wearable Data Layer (`WearDataListenerService` + `PhoneSyncManager`) to receive synced feeds, articles, settings, bookmarks, and read IDs from the paired RadarRSS Android phone app (`applicationId = com.dznasscmd.radarrss`).
 - **Circular AMOLED UI** (Jetpack Compose for Wear OS):
-  - **Headlines**: breaking news highlights, unread dots, source + relative time, quick Filter / Refresh / Settings controls.
+  - **Headlines**: breaking news highlights, unread dots, source + relative time, compact Coil thumbnails (`RGB_565`, downsampled `96×96`), quick Filter / Refresh / Settings controls.
   - **Categories**: filter by category (Brazil, Tech, AI, World, Finance, Sports, Culture, Saved) plus an **Unread only** toggle.
-  - **Quick Reader**: distraction-free summary view with **Open on phone** (`RemoteActivityHelper`), bookmark toggle, and mark read/unread.
-  - **Settings**: phone connection status, manual sync, 8 RadarRSS accent colors, runtime **PT-BR / EN / System** language switcher, and clear read history.
+  - **Quick Reader**: distraction-free summary view with optional hero image banner, **Open on phone** (`RemoteActivityHelper`), bookmark toggle, and mark read/unread.
+  - **Settings**: phone connection status, manual sync, **Show images** toggle, **Notifications** toggle (breaking-only or all new headlines with Android 13+ permission prompt), 8 RadarRSS accent colors, runtime **PT-BR / EN / System** language switcher, and clear read history.
+- **Rich Notifications & Background Refresh**:
+  - `WatchNotificationHelper` posts `BigPictureStyle` alerts (when images are enabled and available) with silent first-run seeding, deduplication, and anti-flood batch caps.
+  - `FeedRefreshWorker` checks RSS feeds every 30 minutes when notifications are enabled (plus instant alerts when the phone pushes breaking news over Bluetooth).
 - **Wear OS Tile (`RadarTileService`)**:
   - Shows the latest 3 headlines and unread count when swiping from the watch face.
   - Tapping any headline deep-links directly into the article reader.

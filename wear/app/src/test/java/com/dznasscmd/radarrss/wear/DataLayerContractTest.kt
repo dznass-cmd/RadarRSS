@@ -58,6 +58,9 @@ class DataLayerContractTest {
             accentColor = AccentOption.CYAN,
             breakingKeywords = listOf("urgente", "breaking"),
             languageOverride = "pt",
+            showImages = false,
+            notificationsEnabled = true,
+            notifyAllHeadlines = true,
         )
         val decoded = DataLayerContract.decodeSettings(DataLayerContract.encodeSettings(settings))
         assertEquals(settings, decoded)

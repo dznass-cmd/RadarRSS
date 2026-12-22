@@ -117,4 +117,21 @@ class RssXmlParserTest {
         assertEquals("Breaking alert", merged[0].title)
         assertEquals("Regular story", merged[1].title)
     }
+
+    @Test
+    fun extractsLazyLoadedAndProtocolRelativeImagesWhileSkippingPixels() {
+        val xml = """
+            <rss version="2.0"><channel>
+              <item>
+                <title>Lazy image test</title>
+                <link>https://example.com/lazy</link>
+                <description><![CDATA[<img src="https://ads.example.com/pixel-1x1.gif"/><img data-src="//cdn.example.com/hero.webp?w=600" />]]></description>
+              </item>
+            </channel></rss>
+        """.trimIndent()
+
+        val items = parser.parse(xml, sampleFeed)
+        assertEquals(1, items.size)
+        assertEquals("https://cdn.example.com/hero.webp?w=600", items[0].imageUrl)
+    }
 }

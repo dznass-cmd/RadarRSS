@@ -10,10 +10,13 @@ O projeto fica na pasta separada `wear/` para manter o aplicativo Android atual 
   - **Independente**: busca feeds RSS 2.0 / Atom direto pelo Wi-Fi ou LTE usando os mesmos 17 feeds padrão do RadarRSS (`DefaultFeeds.kt`).
   - **Sincronização com o celular**: implementa o Google Play Services Wearable Data Layer (`WearDataListenerService` + `PhoneSyncManager`) para receber feeds, notícias, configurações, favoritos e histórico de leitura do app Android (`applicationId = com.dznasscmd.radarrss`).
 - **Interface AMOLED Circular** (Jetpack Compose for Wear OS):
-  - **Manchetes**: destaque para notícias urgentes, bolinha de não lida, fonte + tempo relativo e atalhos rápidos para Categorias, Atualizar e Ajustes.
+  - **Manchetes**: destaque para notícias urgentes, bolinha de não lida, fonte + tempo relativo, miniaturas leves via Coil (`RGB_565`, `96×96`) e atalhos rápidos para Categorias, Atualizar e Ajustes.
   - **Categorias**: filtro por categoria (Brasil, Tech, IA, Mundo, Economia, Esportes, Cultura, Salvas) e opção **Apenas não lidas**.
-  - **Leitura rápida**: resumo limpo com botão **Abrir no celular** (`RemoteActivityHelper`), salvar/remover favorito e marcar como lida/não lida.
-  - **Ajustes**: status de conexão com o celular, sincronização manual, seletor com as 8 cores de destaque do RadarRSS, troca de idioma **PT-BR / EN / Sistema** e limpar histórico de lidas.
+  - **Leitura rápida**: resumo limpo com imagem de capa opcional, botão **Abrir no celular** (`RemoteActivityHelper`), salvar/remover favorito e marcar como lida/não lida.
+  - **Ajustes**: status de conexão com o celular, sincronização manual, chave **Mostrar imagens**, chave **Notificações** (apenas urgentes ou todas as novas, com pedido de permissão no Wear OS 4+/5), seletor com as 8 cores de destaque do RadarRSS, troca de idioma **PT-BR / EN / Sistema** e limpar histórico de lidas.
+- **Notificações com Imagem e Atualização em Segundo Plano**:
+  - `WatchNotificationHelper` exibe alertas `BigPictureStyle` (quando há imagem e opção ativada), sem spam na primeira abertura (seed silencioso), sem duplicatas e com limite por lote.
+  - `FeedRefreshWorker` verifica os feeds a cada 30 minutos com notificações ativadas (além de alertas instantâneos quando o celular envia notícias urgentes via Bluetooth).
 - **Bloco / Tile (`RadarTileService`)**:
   - Exibe as 3 últimas manchetes e o contador de não lidas ao deslizar no mostrador do relógio.
   - Tocar em qualquer manchete abre a notícia direto no leitor.

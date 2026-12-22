@@ -146,6 +146,7 @@ class MainActivity : ComponentActivity() {
                                 article = article,
                                 isRead = isRead,
                                 isBookmarked = isBookmarked,
+                                showImages = state.settings.showImages,
                                 isPortuguese = isPortuguese,
                                 onToggleBookmark = remember(articleId) {
                                     { viewModel.toggleBookmark(articleId) }
@@ -174,6 +175,9 @@ class MainActivity : ComponentActivity() {
                                         viewModel.setLanguageOverride(next)
                                     }
                                 },
+                                onToggleShowImages = remember { { enabled -> viewModel.setShowImages(enabled) } },
+                                onToggleNotifications = remember { { enabled -> viewModel.setNotificationsEnabled(enabled) } },
+                                onToggleNotifyAll = remember { { enabled -> viewModel.setNotifyAllHeadlines(enabled) } },
                                 onClearReadHistory = remember { { viewModel.clearReadHistory() } },
                             )
                         }

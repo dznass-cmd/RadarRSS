@@ -45,6 +45,11 @@
     <string name="cat_custom">Custom</string>
 
     <string name="settings_title">Ajustes</string>
+    <string name="settings_show_images">Mostrar imagens</string>
+    <string name="settings_notifications">Notificações</string>
+    <string name="settings_notif_breaking_short">Apenas urgentes</string>
+    <string name="settings_notif_all_short">Todas as novas</string>
+    <string name="settings_notify_all">Todas as manchetes</string>
     <string name="settings_accent_color">Cor de destaque</string>
     <string name="settings_language">Idioma</string>
     <string name="phone_connected">Celular conectado</string>
@@ -53,4 +58,8 @@
     <string name="lang_pt_br">Português (BR)</string>
     <string name="lang_en">English</string>
     <string name="settings_footer">%1$d feeds · v%2$s</string>
+
+    <string name="notif_channel_name">Alertas de notícias</string>
+    <string name="notif_channel_desc">Plantões e novas manchetes RSS no seu relógio</string>
+    <string name="notif_action_open">Ler</string>
 </resources>

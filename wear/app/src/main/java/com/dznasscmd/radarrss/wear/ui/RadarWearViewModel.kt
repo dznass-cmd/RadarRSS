@@ -138,6 +138,10 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
                     )
                 }
                 scheduleSurfaceRefresh()
+                viewModelScope.launch(Dispatchers.IO) {
+                    com.dznasscmd.radarrss.wear.notifications.WatchNotificationHelper
+                        .notifyIfEligible(getApplication(), result.articles)
+                }
             } else {
                 _uiState.update {
                     it.copy(
@@ -220,6 +224,39 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
     fun setLanguageOverride(lang: String?) {
         val normalized = lang?.takeIf { it == "pt" || it == "en" }
         val updated = _uiState.value.settings.copy(languageOverride = normalized)
+        _uiState.update { it.copy(settings = updated) }
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveSettings(updated)
+        }
+    }
+
+    fun setShowImages(enabled: Boolean) {
+        val updated = _uiState.value.settings.copy(showImages = enabled)
+        _uiState.update { it.copy(settings = updated) }
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveSettings(updated)
+        }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        val updated = _uiState.value.settings.copy(notificationsEnabled = enabled)
+        _uiState.update { it.copy(settings = updated) }
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveSettings(updated)
+            if (enabled) {
+                com.dznasscmd.radarrss.wear.notifications.WatchNotificationHelper
+                    .ensureChannel(getApplication(), updated)
+                com.dznasscmd.radarrss.wear.notifications.FeedRefreshWorker
+                    .schedule(getApplication())
+            } else {
+                com.dznasscmd.radarrss.wear.notifications.FeedRefreshWorker
+                    .cancel(getApplication())
+            }
+        }
+    }
+
+    fun setNotifyAllHeadlines(enabled: Boolean) {
+        val updated = _uiState.value.settings.copy(notifyAllHeadlines = enabled)
         _uiState.update { it.copy(settings = updated) }
         viewModelScope.launch(Dispatchers.IO) {
             cache.saveSettings(updated)

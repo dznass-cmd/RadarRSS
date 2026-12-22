@@ -84,6 +84,9 @@ data class WatchSettings(
     val accentColor: AccentOption = AccentOption.ORANGE,
     val breakingKeywords: List<String> = listOf("urgente", "breaking", "plantão", "agora", "alert"),
     val languageOverride: String? = null, // null = system, "pt" = pt-BR, "en" = English
+    val showImages: Boolean = true,
+    val notificationsEnabled: Boolean = false,
+    val notifyAllHeadlines: Boolean = false,
 )
 
 @Immutable

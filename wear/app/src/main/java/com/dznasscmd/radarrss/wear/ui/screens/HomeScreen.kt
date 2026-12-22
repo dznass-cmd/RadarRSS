@@ -28,12 +28,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -298,6 +302,7 @@ fun HomeScreen(
                         article = article,
                         isRead = isRead,
                         isBookmarked = isBookmarked,
+                        showImage = state.settings.showImages,
                         isPortuguese = isPortuguese,
                         onClick = clickHandler,
                     )
@@ -307,11 +312,14 @@ fun HomeScreen(
     }
 }
 
+private val ThumbnailShape = RoundedCornerShape(10.dp)
+
 @Composable
 private fun ArticleHeadlineCard(
     article: WatchArticle,
     isRead: Boolean,
     isBookmarked: Boolean,
+    showImage: Boolean,
     isPortuguese: Boolean,
     onClick: () -> Unit,
 ) {
@@ -319,6 +327,8 @@ private fun ArticleHeadlineCard(
         formatRelativeTime(article.timestamp, isPortuguese)
     }
     val accent = MaterialTheme.colors.primary
+    val context = LocalContext.current
+    val imageUrl = article.imageUrl.takeIf { showImage && !it.isNullOrBlank() }
 
     // Lightweight Column instead of CardDefaults.cardBackgroundPainter avoids per-frame brush allocations.
     Column(
@@ -327,7 +337,7 @@ private fun ArticleHeadlineCard(
             .clip(HeadlineCardShape)
             .background(RadarColors.Surface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 11.dp, vertical = 9.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -384,14 +394,39 @@ private fun ArticleHeadlineCard(
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = article.title,
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
-            fontWeight = if (isRead) FontWeight.Normal else FontWeight.SemiBold,
-            color = if (isRead) RadarColors.TextSecondary else RadarColors.TextPrimary,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = article.title,
+                fontSize = 12.5.sp,
+                lineHeight = 15.5.sp,
+                fontWeight = if (isRead) FontWeight.Normal else FontWeight.SemiBold,
+                color = if (isRead) RadarColors.TextSecondary else RadarColors.TextPrimary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (imageUrl != null) {
+                val request = remember(imageUrl) {
+                    ImageRequest.Builder(context)
+                        .data(imageUrl)
+                        .size(96, 96)
+                        .crossfade(false)
+                        .build()
+                }
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(ThumbnailShape)
+                        .background(RadarColors.SurfaceElevated),
+                )
+            }
+        }
     }
 }

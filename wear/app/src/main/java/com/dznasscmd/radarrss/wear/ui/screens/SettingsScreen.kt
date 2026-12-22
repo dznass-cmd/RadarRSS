@@ -1,5 +1,9 @@
 package com.dznasscmd.radarrss.wear.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,9 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
@@ -39,12 +45,16 @@ import androidx.wear.compose.material.ListHeader
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.Switch
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.ToggleChip
+import androidx.wear.compose.material.ToggleChipDefaults
 import com.dznasscmd.radarrss.wear.BuildConfig
 import com.dznasscmd.radarrss.wear.R
 import com.dznasscmd.radarrss.wear.model.AccentOption
 import com.dznasscmd.radarrss.wear.model.WatchUiState
+import com.dznasscmd.radarrss.wear.notifications.WatchNotificationHelper
 import com.dznasscmd.radarrss.wear.ui.theme.RadarColors
 import com.dznasscmd.radarrss.wear.ui.theme.accentColorOf
 
@@ -54,9 +64,19 @@ fun SettingsScreen(
     onSyncWithPhone: () -> Unit,
     onSelectAccent: (AccentOption) -> Unit,
     onCycleLanguage: () -> Unit,
+    onToggleShowImages: (Boolean) -> Unit,
+    onToggleNotifications: (Boolean) -> Unit,
+    onToggleNotifyAll: (Boolean) -> Unit,
     onClearReadHistory: () -> Unit,
 ) {
+    val context = LocalContext.current
     val listState = rememberScalingLazyListState()
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        onToggleNotifications(granted)
+    }
 
     val languageLabel = when (state.settings.languageOverride) {
         "pt" -> stringResource(R.string.lang_pt_br)
@@ -78,7 +98,7 @@ fun SettingsScreen(
             rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(listState),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            item {
+            item(key = "header") {
                 ListHeader {
                     Text(
                         text = stringResource(R.string.settings_title),
@@ -90,7 +110,7 @@ fun SettingsScreen(
             }
 
             // Phone companion sync status & manual trigger
-            item {
+            item(key = "sync_phone") {
                 Chip(
                     onClick = onSyncWithPhone,
                     label = {
@@ -122,8 +142,99 @@ fun SettingsScreen(
                 )
             }
 
+            // Images toggle
+            item(key = "toggle_images") {
+                ToggleChip(
+                    checked = state.settings.showImages,
+                    onCheckedChange = onToggleShowImages,
+                    label = {
+                        Text(
+                            text = stringResource(R.string.settings_show_images),
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    toggleControl = { Switch(checked = state.settings.showImages) },
+                    colors = ToggleChipDefaults.toggleChipColors(
+                        checkedStartBackgroundColor = MaterialTheme.colors.primary.copy(alpha = 0.25f),
+                        checkedEndBackgroundColor = RadarColors.Surface,
+                        uncheckedStartBackgroundColor = RadarColors.Surface,
+                        uncheckedEndBackgroundColor = RadarColors.Surface,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            // News notifications toggle (requests POST_NOTIFICATIONS on Wear OS 4+/5)
+            item(key = "toggle_notifications") {
+                ToggleChip(
+                    checked = state.settings.notificationsEnabled,
+                    onCheckedChange = { enable ->
+                        if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !WatchNotificationHelper.hasNotificationPermission(context)
+                        ) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            onToggleNotifications(enable)
+                        }
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.settings_notifications),
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    secondaryLabel = {
+                        Text(
+                            text = if (state.settings.notifyAllHeadlines) {
+                                stringResource(R.string.settings_notif_all_short)
+                            } else {
+                                stringResource(R.string.settings_notif_breaking_short)
+                            },
+                            fontSize = 10.sp,
+                        )
+                    },
+                    toggleControl = { Switch(checked = state.settings.notificationsEnabled) },
+                    colors = ToggleChipDefaults.toggleChipColors(
+                        checkedStartBackgroundColor = MaterialTheme.colors.primary.copy(alpha = 0.25f),
+                        checkedEndBackgroundColor = RadarColors.Surface,
+                        uncheckedStartBackgroundColor = RadarColors.Surface,
+                        uncheckedEndBackgroundColor = RadarColors.Surface,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            if (state.settings.notificationsEnabled) {
+                item(key = "toggle_notify_all") {
+                    ToggleChip(
+                        checked = state.settings.notifyAllHeadlines,
+                        onCheckedChange = onToggleNotifyAll,
+                        label = {
+                            Text(
+                                text = stringResource(R.string.settings_notify_all),
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        toggleControl = { Switch(checked = state.settings.notifyAllHeadlines) },
+                        colors = ToggleChipDefaults.toggleChipColors(
+                            checkedStartBackgroundColor = MaterialTheme.colors.primary.copy(alpha = 0.25f),
+                            checkedEndBackgroundColor = RadarColors.Surface,
+                            uncheckedStartBackgroundColor = RadarColors.Surface,
+                            uncheckedEndBackgroundColor = RadarColors.Surface,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
             // Accent color picker matching RadarRSS themes
-            item {
+            item(key = "accent_picker") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -167,7 +278,7 @@ fun SettingsScreen(
             }
 
             // Language switcher (System -> PT-BR -> EN)
-            item {
+            item(key = "language") {
                 Chip(
                     onClick = onCycleLanguage,
                     label = {
@@ -196,7 +307,7 @@ fun SettingsScreen(
             }
 
             // Clear read history
-            item {
+            item(key = "clear_read") {
                 Chip(
                     onClick = onClearReadHistory,
                     label = {
@@ -224,7 +335,7 @@ fun SettingsScreen(
             }
 
             // Feeds count & app version footer
-            item {
+            item(key = "footer") {
                 Text(
                     text = stringResource(
                         R.string.settings_footer,

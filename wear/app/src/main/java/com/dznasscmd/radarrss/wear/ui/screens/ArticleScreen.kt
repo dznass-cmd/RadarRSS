@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -22,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,16 +43,21 @@ import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.dznasscmd.radarrss.wear.R
 import com.dznasscmd.radarrss.wear.model.WatchArticle
 import com.dznasscmd.radarrss.wear.ui.formatRelativeTime
 import com.dznasscmd.radarrss.wear.ui.theme.RadarColors
+
+private val HeroImageShape = RoundedCornerShape(14.dp)
 
 @Composable
 fun ArticleScreen(
     article: WatchArticle?,
     isRead: Boolean,
     isBookmarked: Boolean,
+    showImages: Boolean,
     isPortuguese: Boolean,
     onToggleBookmark: () -> Unit,
     onToggleRead: () -> Unit,
@@ -85,6 +93,7 @@ fun ArticleScreen(
         val age = remember(article.timestamp, isPortuguese) {
             formatRelativeTime(article.timestamp, isPortuguese)
         }
+        val heroUrl = article.imageUrl.takeIf { showImages && !it.isNullOrBlank() }
 
         ScalingLazyColumn(
             modifier = Modifier
@@ -96,6 +105,28 @@ fun ArticleScreen(
             rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(listState),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (heroUrl != null) {
+                item(key = "hero_image") {
+                    val request = remember(heroUrl) {
+                        ImageRequest.Builder(context)
+                            .data(heroUrl)
+                            .size(320, 184)
+                            .crossfade(false)
+                            .build()
+                    }
+                    AsyncImage(
+                        model = request,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(92.dp)
+                            .clip(HeroImageShape)
+                            .background(RadarColors.SurfaceElevated),
+                    )
+                }
+            }
+
             item {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

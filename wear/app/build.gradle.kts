@@ -125,6 +125,12 @@ dependencies {
     // Watch Face Complications
     implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
 
+    // Lightweight image loading & caching for article thumbnails and notification pictures
+    implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // Battery-friendly periodic background refresh & breaking-news notifications
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+
     // Open article on paired phone & Wearable Data Layer sync
     implementation("androidx.wear:wear-remote-interactions:1.1.0")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")

@@ -106,7 +106,7 @@ class RssXmlParser(
                             if (imageUrl == null && !mediaUrl.isNullOrBlank() &&
                                 (medium == "image" || type.startsWith("image/") || looksLikeImage(mediaUrl))
                             ) {
-                                imageUrl = mediaUrl.trim()
+                                imageUrl = normalizeImageUrl(mediaUrl)
                             }
                         }
                         inEntry && tag == "enclosure" -> {
@@ -115,13 +115,13 @@ class RssXmlParser(
                             if (imageUrl == null && !url.isNullOrBlank() &&
                                 (type.startsWith("image/") || looksLikeImage(url))
                             ) {
-                                imageUrl = url.trim()
+                                imageUrl = normalizeImageUrl(url)
                             }
                         }
                         inEntry && tag == "thumbnail" -> {
                             val url = parser.getAttributeValue(null, "url")
                             if (imageUrl == null && !url.isNullOrBlank()) {
-                                imageUrl = url.trim()
+                                imageUrl = normalizeImageUrl(url)
                             }
                         }
                         inEntry && (tag == "pubdate" || tag == "published" || tag == "updated" || tag == "date") -> {
@@ -220,7 +220,8 @@ class RssXmlParser(
         private val HTML_TAG_REGEX = Pattern.compile("<[^>]*>", Pattern.DOTALL)
         private val SCRIPT_STYLE_REGEX = Pattern.compile("<(script|style)[^>]*>.*?</\\1>", Pattern.DOTALL or Pattern.CASE_INSENSITIVE)
         private val WHITESPACE_REGEX = Pattern.compile("\\s+")
-        private val IMG_SRC_REGEX = Pattern.compile("<img[^>]+src=[\"'](https?://[^\"'\\s>]+)[\"']", Pattern.CASE_INSENSITIVE)
+        private val IMG_SRC_REGEX = Pattern.compile("<img[^>]+(?:data-src|data-original|data-lazy-src|data-hi-res-src|src)=[\"']([^\"'\\s>]+)[\"']", Pattern.CASE_INSENSITIVE)
+        private val IMG_SRCSET_REGEX = Pattern.compile("<(?:img|source)[^>]+srcset=[\"']([^\"'\\s,>]+)", Pattern.CASE_INSENSITIVE)
         private val IMAGE_EXT_REGEX = Pattern.compile("\\.(jpg|jpeg|png|webp|avif|gif)(?:[?#]|$)", Pattern.CASE_INSENSITIVE)
         private val CONTROL_CHARS_REGEX = Regex("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]")
         private val DECIMAL_ENTITY_REGEX = Regex("&#(\\d+);")
@@ -281,18 +282,33 @@ class RssXmlParser(
             }
         }
 
+        fun normalizeImageUrl(raw: String?): String? {
+            if (raw.isNullOrBlank()) return null
+            var clean = raw.replace("&amp;", "&").trim()
+            if (clean.startsWith("data:", ignoreCase = true)) return null
+            if (clean.startsWith("//")) clean = "https:$clean"
+            if (!clean.startsWith("http://", ignoreCase = true) &&
+                !clean.startsWith("https://", ignoreCase = true)
+            ) return null
+            if (clean.contains("pixel", ignoreCase = true) ||
+                clean.contains("tracker", ignoreCase = true) ||
+                clean.contains("1x1", ignoreCase = true)
+            ) return null
+            return clean
+        }
+
         fun extractFirstImageUrl(html: String): String? {
             if (html.isBlank()) return null
             val decoded = decodeHtmlEntities(html)
-            val matcher = IMG_SRC_REGEX.matcher(decoded)
-            while (matcher.find()) {
-                val url = matcher.group(1)?.trim() ?: continue
-                if (!url.contains("pixel", ignoreCase = true) &&
-                    !url.contains("tracker", ignoreCase = true) &&
-                    !url.contains("1x1", ignoreCase = true)
-                ) {
-                    return url
-                }
+            val srcMatcher = IMG_SRC_REGEX.matcher(decoded)
+            while (srcMatcher.find()) {
+                val url = normalizeImageUrl(srcMatcher.group(1))
+                if (url != null) return url
+            }
+            val srcsetMatcher = IMG_SRCSET_REGEX.matcher(decoded)
+            while (srcsetMatcher.find()) {
+                val url = normalizeImageUrl(srcsetMatcher.group(1))
+                if (url != null) return url
             }
             return null
         }

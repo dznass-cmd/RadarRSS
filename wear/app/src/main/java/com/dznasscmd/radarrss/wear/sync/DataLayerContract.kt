@@ -123,6 +123,9 @@ object DataLayerContract {
             .put("accentColor", settings.accentColor.key)
             .put("breakingKeywords", keywords)
             .put("language", settings.languageOverride ?: JSONObject.NULL)
+            .put("showImages", settings.showImages)
+            .put("notificationsEnabled", settings.notificationsEnabled)
+            .put("notifyAllHeadlines", settings.notifyAllHeadlines)
             .toString()
     }
 
@@ -142,6 +145,9 @@ object DataLayerContract {
             accentColor = AccentOption.fromKey(obj.optString("accentColor", "orange")),
             breakingKeywords = if (keywords.isNotEmpty()) keywords else WatchSettings().breakingKeywords,
             languageOverride = lang?.takeIf { it == "pt" || it == "en" },
+            showImages = obj.optBoolean("showImages", true),
+            notificationsEnabled = obj.optBoolean("notificationsEnabled", false),
+            notifyAllHeadlines = obj.optBoolean("notifyAllHeadlines", false),
         )
     }
 
