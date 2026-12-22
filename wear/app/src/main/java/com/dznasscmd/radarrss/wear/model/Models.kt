@@ -1,5 +1,7 @@
 package com.dznasscmd.radarrss.wear.model
 
+import androidx.compose.runtime.Immutable
+
 /**
  * Mirrors RadarRSS's core feed, article, and settings types from `src/types.ts`
  * so the Galaxy Watch 7 app stays aligned with the phone/desktop apps.
@@ -51,6 +53,7 @@ enum class SyncOrigin(val key: String) {
     }
 }
 
+@Immutable
 data class WatchFeed(
     val id: String,
     val title: String,
@@ -60,6 +63,7 @@ data class WatchFeed(
     val active: Boolean = true,
 )
 
+@Immutable
 data class WatchArticle(
     val id: String,
     val title: String,
@@ -75,12 +79,14 @@ data class WatchArticle(
     val isBreaking: Boolean = false,
 )
 
+@Immutable
 data class WatchSettings(
     val accentColor: AccentOption = AccentOption.ORANGE,
     val breakingKeywords: List<String> = listOf("urgente", "breaking", "plantão", "agora", "alert"),
     val languageOverride: String? = null, // null = system, "pt" = pt-BR, "en" = English
 )
 
+@Immutable
 data class WatchUiState(
     val articles: List<WatchArticle> = emptyList(),
     val feeds: List<WatchFeed> = emptyList(),

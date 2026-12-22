@@ -3,7 +3,6 @@ package com.dznasscmd.radarrss.wear.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.wear.tiles.TileService
 import com.dznasscmd.radarrss.wear.RadarWearApp
 import com.dznasscmd.radarrss.wear.model.AccentOption
 import com.dznasscmd.radarrss.wear.model.FeedCategory
@@ -11,20 +10,56 @@ import com.dznasscmd.radarrss.wear.model.SyncOrigin
 import com.dznasscmd.radarrss.wear.model.WatchArticle
 import com.dznasscmd.radarrss.wear.model.WatchUiState
 import com.dznasscmd.radarrss.wear.sync.WearDataListenerService
-import com.dznasscmd.radarrss.wear.tile.RadarTileService
+import com.dznasscmd.radarrss.wear.tile.WatchSurfaceUpdater
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
+/**
+ * Keeps all SharedPreferences JSON parsing, persistence, RSS networking, and
+ * Tile/Complication IPC off the main thread so Galaxy Watch 7 UI frames stay smooth.
+ */
 class RadarWearViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as RadarWearApp
     private val cache = app.cacheStore
     private val fetcher = app.rssFetcher
     private val phoneSync = app.phoneSyncManager
 
-    private val _uiState = MutableStateFlow(
+    private val _uiState = MutableStateFlow(WatchUiState(isLoading = true))
+    val uiState: StateFlow<WatchUiState> = _uiState.asStateFlow()
+
+    private var surfaceUpdateJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            // Load cached JSON off the main thread for faster, jank-free cold launch.
+            val initial = loadSnapshotFromCache()
+            _uiState.value = initial.copy(isLoading = initial.articles.isEmpty())
+
+            refreshPhoneStatus()
+            val staleMs = 15 * 60 * 1000L
+            val age = System.currentTimeMillis() - initial.lastUpdatedAt
+            if (initial.articles.isEmpty() || age > staleMs) {
+                refreshAll()
+            } else {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
+
+        viewModelScope.launch {
+            WearDataListenerService.syncEvents.collect {
+                reloadFromCache()
+            }
+        }
+    }
+
+    private suspend fun loadSnapshotFromCache(): WatchUiState = withContext(Dispatchers.IO) {
         WatchUiState(
             articles = cache.loadArticles(),
             feeds = cache.loadFeeds(),
@@ -34,36 +69,22 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
             syncOrigin = cache.loadSyncOrigin(),
             lastUpdatedAt = cache.loadLastUpdatedAt(),
         )
-    )
-    val uiState: StateFlow<WatchUiState> = _uiState.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            WearDataListenerService.syncEvents.collect {
-                reloadFromCache()
-            }
-        }
-        viewModelScope.launch {
-            refreshPhoneStatus()
-            val staleMs = 10 * 60 * 1000L
-            val age = System.currentTimeMillis() - _uiState.value.lastUpdatedAt
-            if (_uiState.value.articles.isEmpty() || age > staleMs) {
-                refreshAll()
-            }
-        }
     }
 
     fun reloadFromCache() {
-        _uiState.update { state ->
-            state.copy(
-                articles = cache.loadArticles(),
-                feeds = cache.loadFeeds(),
-                readIds = cache.loadReadIds(),
-                bookmarkedIds = cache.loadBookmarkedIds(),
-                settings = cache.loadSettings(),
-                syncOrigin = cache.loadSyncOrigin(),
-                lastUpdatedAt = cache.loadLastUpdatedAt(),
-            )
+        viewModelScope.launch {
+            val fresh = loadSnapshotFromCache()
+            _uiState.update { state ->
+                state.copy(
+                    articles = fresh.articles,
+                    feeds = fresh.feeds,
+                    readIds = fresh.readIds,
+                    bookmarkedIds = fresh.bookmarkedIds,
+                    settings = fresh.settings,
+                    syncOrigin = fresh.syncOrigin,
+                    lastUpdatedAt = fresh.lastUpdatedAt,
+                )
+            }
         }
     }
 
@@ -80,11 +101,10 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun refreshAll() {
-        if (_uiState.value.isLoading) return
+        if (_uiState.value.isLoading && _uiState.value.articles.isNotEmpty()) return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            // 1. Ping phone in parallel style so synced phone updates arrive if available.
             val phoneStatus = phoneSync.checkPhoneStatus()
             val requestedPhone = if (phoneStatus.connected) {
                 phoneSync.requestSyncFromPhone()
@@ -98,14 +118,15 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             }
 
-            // 2. Always fetch standalone RSS feeds directly as primary/fallback hybrid source.
-            val currentFeeds = cache.loadFeeds()
+            val currentFeeds = withContext(Dispatchers.IO) { cache.loadFeeds() }
             val settings = _uiState.value.settings
             val result = fetcher.fetchFeeds(currentFeeds, settings.breakingKeywords)
             if (result.articles.isNotEmpty()) {
                 val origin = if (requestedPhone) SyncOrigin.HYBRID else SyncOrigin.STANDALONE
                 val now = System.currentTimeMillis()
-                cache.saveArticles(result.articles, origin, now)
+                withContext(Dispatchers.IO) {
+                    cache.saveArticles(result.articles, origin, now)
+                }
                 _uiState.update {
                     it.copy(
                         articles = result.articles,
@@ -116,7 +137,7 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
                         errorMessage = null,
                     )
                 }
-                requestTileRefresh()
+                scheduleSurfaceRefresh()
             } else {
                 _uiState.update {
                     it.copy(
@@ -154,23 +175,32 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun markRead(articleId: String, read: Boolean = true) {
+        var updatedIds: Set<String>? = null
         _uiState.update { state ->
+            val alreadyMatches = if (read) state.readIds.contains(articleId) else !state.readIds.contains(articleId)
+            if (alreadyMatches) return@update state
             val updated = if (read) state.readIds + articleId else state.readIds - articleId
-            cache.saveReadIds(updated)
+            updatedIds = updated
             state.copy(readIds = updated)
         }
-        requestTileRefresh()
+        val toPersist = updatedIds ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveReadIds(toPersist)
+        }
+        scheduleSurfaceRefresh()
     }
 
     fun toggleBookmark(articleId: String) {
         var isNowBookmarked = false
+        var updatedIds: Set<String> = emptySet()
         _uiState.update { state ->
             isNowBookmarked = !state.bookmarkedIds.contains(articleId)
             val updated = if (isNowBookmarked) state.bookmarkedIds + articleId else state.bookmarkedIds - articleId
-            cache.saveBookmarkedIds(updated)
+            updatedIds = updated
             state.copy(bookmarkedIds = updated)
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveBookmarkedIds(updatedIds)
             phoneSync.notifyBookmarkToggle(articleId, isNowBookmarked)
         }
     }
@@ -180,40 +210,36 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setAccentColor(option: AccentOption) {
         val updated = _uiState.value.settings.copy(accentColor = option)
-        cache.saveSettings(updated)
         _uiState.update { it.copy(settings = updated) }
-        requestTileRefresh()
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveSettings(updated)
+        }
+        scheduleSurfaceRefresh()
     }
 
     fun setLanguageOverride(lang: String?) {
         val normalized = lang?.takeIf { it == "pt" || it == "en" }
         val updated = _uiState.value.settings.copy(languageOverride = normalized)
-        cache.saveSettings(updated)
         _uiState.update { it.copy(settings = updated) }
-    }
-
-    fun clearReadHistory() {
-        cache.saveReadIds(emptySet())
-        _uiState.update { it.copy(readIds = emptySet()) }
-        requestTileRefresh()
-    }
-
-    fun filteredArticles(state: WatchUiState = _uiState.value): List<WatchArticle> {
-        return state.articles.filter { article ->
-            val matchesCategory = when (state.selectedCategory) {
-                FeedCategory.ALL -> true
-                FeedCategory.BOOKMARKS -> state.bookmarkedIds.contains(article.id)
-                else -> article.sourceCategory.equals(state.selectedCategory.key, ignoreCase = true)
-            }
-            val matchesRead = if (state.unreadOnly) !state.readIds.contains(article.id) else true
-            matchesCategory && matchesRead
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveSettings(updated)
         }
     }
 
-    fun findArticleById(articleId: String): WatchArticle? =
-        _uiState.value.articles.firstOrNull { it.id == articleId }
+    fun clearReadHistory() {
+        _uiState.update { it.copy(readIds = emptySet()) }
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveReadIds(emptySet())
+        }
+        scheduleSurfaceRefresh()
+    }
 
-    private fun requestTileRefresh() {
-        com.dznasscmd.radarrss.wear.tile.WatchSurfaceUpdater.requestAll(getApplication())
+    private fun scheduleSurfaceRefresh() {
+        // Coalesce rapid taps off the UI thread so Tile/Complication IPC never causes scroll or nav jank.
+        surfaceUpdateJob?.cancel()
+        surfaceUpdateJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(1_500L)
+            WatchSurfaceUpdater.requestAll(getApplication())
+        }
     }
 }

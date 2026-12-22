@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
@@ -40,8 +41,6 @@ import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
 import com.dznasscmd.radarrss.wear.BuildConfig
 import com.dznasscmd.radarrss.wear.R
 import com.dznasscmd.radarrss.wear.model.AccentOption
@@ -67,7 +66,6 @@ fun SettingsScreen(
 
     Scaffold(
         timeText = { TimeText() },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
     ) {
         ScalingLazyColumn(
@@ -77,6 +75,7 @@ fun SettingsScreen(
             state = listState,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 28.dp),
             autoCentering = AutoCenteringParams(itemIndex = 0),
+            rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(listState),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             item {

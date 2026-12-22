@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -21,6 +22,7 @@ import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
@@ -33,13 +35,24 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.ToggleChip
 import androidx.wear.compose.material.ToggleChipDefaults
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
 import com.dznasscmd.radarrss.wear.R
 import com.dznasscmd.radarrss.wear.model.FeedCategory
 import com.dznasscmd.radarrss.wear.model.WatchUiState
 import com.dznasscmd.radarrss.wear.ui.categoryLabel
 import com.dznasscmd.radarrss.wear.ui.theme.RadarColors
+
+private val CategoriesList = listOf(
+    FeedCategory.ALL,
+    FeedCategory.BOOKMARKS,
+    FeedCategory.BRAZIL,
+    FeedCategory.TECH,
+    FeedCategory.AI,
+    FeedCategory.WORLD,
+    FeedCategory.FINANCE,
+    FeedCategory.SPORTS,
+    FeedCategory.ENTERTAINMENT,
+)
+private val CategoriesPadding = PaddingValues(horizontal = 12.dp, vertical = 28.dp)
 
 @Composable
 fun CategoriesScreen(
@@ -49,27 +62,25 @@ fun CategoriesScreen(
 ) {
     val listState = rememberScalingLazyListState()
 
-    val categories = listOf(
-        FeedCategory.ALL,
-        FeedCategory.BOOKMARKS,
-        FeedCategory.BRAZIL,
-        FeedCategory.TECH,
-        FeedCategory.AI,
-        FeedCategory.WORLD,
-        FeedCategory.FINANCE,
-        FeedCategory.SPORTS,
-        FeedCategory.ENTERTAINMENT,
-    )
-
-    fun countFor(cat: FeedCategory): Int = when (cat) {
-        FeedCategory.ALL -> state.articles.size
-        FeedCategory.BOOKMARKS -> state.articles.count { state.bookmarkedIds.contains(it.id) }
-        else -> state.articles.count { it.sourceCategory.equals(cat.key, ignoreCase = true) }
+    val counts = remember(state.articles, state.bookmarkedIds) {
+        val byCat = HashMap<String, Int>()
+        var bookmarkCount = 0
+        for (a in state.articles) {
+            val key = a.sourceCategory.lowercase()
+            byCat[key] = (byCat[key] ?: 0) + 1
+            if (state.bookmarkedIds.contains(a.id)) bookmarkCount++
+        }
+        CategoriesList.associateWith { cat ->
+            when (cat) {
+                FeedCategory.ALL -> state.articles.size
+                FeedCategory.BOOKMARKS -> bookmarkCount
+                else -> byCat[cat.key] ?: 0
+            }
+        }
     }
 
     Scaffold(
         timeText = { TimeText() },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
     ) {
         ScalingLazyColumn(
@@ -77,11 +88,12 @@ fun CategoriesScreen(
                 .fillMaxSize()
                 .background(RadarColors.Background),
             state = listState,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 28.dp),
+            contentPadding = CategoriesPadding,
             autoCentering = AutoCenteringParams(itemIndex = 0),
+            rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(listState),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            item {
+            item(key = "header") {
                 ListHeader {
                     Text(
                         text = stringResource(R.string.categories_title),
@@ -92,7 +104,7 @@ fun CategoriesScreen(
                 }
             }
 
-            item {
+            item(key = "unread_toggle") {
                 ToggleChip(
                     checked = state.unreadOnly,
                     onCheckedChange = { onToggleUnreadOnly() },
@@ -117,11 +129,17 @@ fun CategoriesScreen(
                 )
             }
 
-            items(categories) { category ->
+            items(
+                items = CategoriesList,
+                key = { it.key },
+            ) { category ->
                 val selected = state.selectedCategory == category
-                val count = countFor(category)
+                val count = counts[category] ?: 0
+                val clickHandler = remember(category, onSelectCategory) {
+                    { onSelectCategory(category) }
+                }
                 Chip(
-                    onClick = { onSelectCategory(category) },
+                    onClick = clickHandler,
                     label = {
                         Text(
                             text = categoryLabel(category),

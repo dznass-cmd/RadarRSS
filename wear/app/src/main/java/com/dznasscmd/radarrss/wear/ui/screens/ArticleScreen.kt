@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material.icons.rounded.MarkEmailUnread
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
@@ -38,8 +40,6 @@ import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
 import com.dznasscmd.radarrss.wear.R
 import com.dznasscmd.radarrss.wear.model.WatchArticle
 import com.dznasscmd.radarrss.wear.ui.formatRelativeTime
@@ -62,7 +62,6 @@ fun ArticleScreen(
 
     Scaffold(
         timeText = { TimeText() },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
     ) {
         if (article == null) {
@@ -83,7 +82,9 @@ fun ArticleScreen(
             return@Scaffold
         }
 
-        val age = formatRelativeTime(article.timestamp, isPortuguese)
+        val age = remember(article.timestamp, isPortuguese) {
+            formatRelativeTime(article.timestamp, isPortuguese)
+        }
 
         ScalingLazyColumn(
             modifier = Modifier
@@ -92,6 +93,7 @@ fun ArticleScreen(
             state = listState,
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 28.dp),
             autoCentering = AutoCenteringParams(itemIndex = 0),
+            rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(listState),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {

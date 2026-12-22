@@ -28,24 +28,24 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Run unit tests and assemble debug APK
+      - name: Run unit tests and assemble optimized perf APK
         working-directory: wear
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug
+          ./gradlew --no-daemon testDebugUnitTest assemblePerf
 
       - name: Get version
         id: meta
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Rename debug APK
-        run: cp wear/app/build/outputs/apk/debug/app-debug.apk "Radar-RSS-Wear-${{ steps.meta.outputs.version }}-debug.apk"
+      - name: Rename optimized APK
+        run: cp wear/app/build/outputs/apk/perf/app-perf.apk "Radar-RSS-Wear-${{ steps.meta.outputs.version }}-perf.apk"
 
-      - name: Upload Wear OS debug APK artifact
+      - name: Upload Wear OS optimized APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wear-debug-${{ steps.meta.outputs.version }}
-          path: Radar-RSS-Wear-${{ steps.meta.outputs.version }}-debug.apk
+          name: wear-perf-${{ steps.meta.outputs.version }}
+          path: Radar-RSS-Wear-${{ steps.meta.outputs.version }}-perf.apk
 
       - name: Check release signing secrets
         id: signing

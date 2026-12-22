@@ -1,6 +1,7 @@
 package com.dznasscmd.radarrss.wear.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,10 +38,9 @@ import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
-import androidx.wear.compose.material.Card
-import androidx.wear.compose.material.CardDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CircularProgressIndicator
@@ -49,8 +50,6 @@ import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
 import com.dznasscmd.radarrss.wear.R
 import com.dznasscmd.radarrss.wear.model.FeedCategory
 import com.dznasscmd.radarrss.wear.model.SyncOrigin
@@ -59,6 +58,9 @@ import com.dznasscmd.radarrss.wear.model.WatchUiState
 import com.dznasscmd.radarrss.wear.ui.categoryLabel
 import com.dznasscmd.radarrss.wear.ui.formatRelativeTime
 import com.dznasscmd.radarrss.wear.ui.theme.RadarColors
+
+private val HeadlineCardShape = RoundedCornerShape(16.dp)
+private val HomeContentPadding = PaddingValues(horizontal = 10.dp, vertical = 28.dp)
 
 @Composable
 fun HomeScreen(
@@ -71,11 +73,13 @@ fun HomeScreen(
     onRefreshClick: () -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
-    val unreadCount = filteredArticles.count { !state.readIds.contains(it.id) }
+    val unreadCount = remember(filteredArticles, state.readIds) {
+        filteredArticles.count { !state.readIds.contains(it.id) }
+    }
+    val hasActiveFilter = state.selectedCategory != FeedCategory.ALL || state.unreadOnly
 
     Scaffold(
         timeText = { TimeText() },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
     ) {
         ScalingLazyColumn(
@@ -83,12 +87,13 @@ fun HomeScreen(
                 .fillMaxSize()
                 .background(RadarColors.Background),
             state = listState,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 28.dp),
+            contentPadding = HomeContentPadding,
             autoCentering = AutoCenteringParams(itemIndex = 0),
+            rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(listState),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // Header brand + unread / sync status
-            item {
+            item(key = "header") {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -137,7 +142,7 @@ fun HomeScreen(
             }
 
             // Quick action row (Categories / Refresh / Settings)
-            item {
+            item(key = "actions") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -147,7 +152,7 @@ fun HomeScreen(
                         onClick = onCategoriesClick,
                         modifier = Modifier.size(38.dp),
                         colors = ButtonDefaults.secondaryButtonColors(
-                            backgroundColor = if (state.selectedCategory != FeedCategory.ALL || state.unreadOnly) {
+                            backgroundColor = if (hasActiveFilter) {
                                 MaterialTheme.colors.primary.copy(alpha = 0.25f)
                             } else {
                                 RadarColors.SurfaceElevated
@@ -157,7 +162,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Rounded.FilterList,
                             contentDescription = stringResource(R.string.categories_title),
-                            tint = if (state.selectedCategory != FeedCategory.ALL || state.unreadOnly) {
+                            tint = if (hasActiveFilter) {
                                 MaterialTheme.colors.primary
                             } else {
                                 RadarColors.TextPrimary
@@ -205,15 +210,11 @@ fun HomeScreen(
             }
 
             // Active filter pill if filtered
-            if (state.selectedCategory != FeedCategory.ALL || state.unreadOnly) {
-                item {
-                    val label = buildString {
-                        append(categoryLabel(state.selectedCategory))
-                        if (state.unreadOnly) {
-                            append(" · ")
-                            append(stringResource(R.string.filter_unread_short))
-                        }
-                    }
+            if (hasActiveFilter) {
+                item(key = "filter_pill") {
+                    val catText = categoryLabel(state.selectedCategory)
+                    val unreadText = stringResource(R.string.filter_unread_short)
+                    val label = if (state.unreadOnly) "$catText · $unreadText" else catText
                     Chip(
                         onClick = onCategoriesClick,
                         label = {
@@ -239,7 +240,7 @@ fun HomeScreen(
 
             // Loading / Empty / Error states
             if (filteredArticles.isEmpty()) {
-                item {
+                item(key = "empty") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -288,12 +289,17 @@ fun HomeScreen(
                     items = filteredArticles,
                     key = { it.id },
                 ) { article ->
+                    val isRead = state.readIds.contains(article.id)
+                    val isBookmarked = state.bookmarkedIds.contains(article.id)
+                    val clickHandler = remember(article.id, onArticleClick) {
+                        { onArticleClick(article) }
+                    }
                     ArticleHeadlineCard(
                         article = article,
-                        isRead = state.readIds.contains(article.id),
-                        isBookmarked = state.bookmarkedIds.contains(article.id),
+                        isRead = isRead,
+                        isBookmarked = isBookmarked,
                         isPortuguese = isPortuguese,
-                        onClick = { onArticleClick(article) },
+                        onClick = clickHandler,
                     )
                 }
             }
@@ -309,84 +315,83 @@ private fun ArticleHeadlineCard(
     isPortuguese: Boolean,
     onClick: () -> Unit,
 ) {
-    val age = formatRelativeTime(article.timestamp, isPortuguese)
+    val age = remember(article.timestamp, isPortuguese) {
+        formatRelativeTime(article.timestamp, isPortuguese)
+    }
     val accent = MaterialTheme.colors.primary
 
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        backgroundPainter = CardDefaults.cardBackgroundPainter(
-            startBackgroundColor = RadarColors.Surface,
-            endBackgroundColor = RadarColors.Surface,
-        ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-        modifier = Modifier.fillMaxWidth(),
+    // Lightweight Column instead of CardDefaults.cardBackgroundPainter avoids per-frame brush allocations.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(HeadlineCardShape)
+            .background(RadarColors.Surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.weight(1f),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    if (article.isBreaking) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(RadarColors.BreakingRed)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    } else if (!isRead) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(accent)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
+                if (article.isBreaking) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(RadarColors.BreakingRed)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                } else if (!isRead) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(accent)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Text(
+                    text = article.sourceName,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (article.isBreaking) RadarColors.BreakingRed else accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isBookmarked) {
+                    Icon(
+                        imageVector = Icons.Rounded.Bookmark,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(11.dp),
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                }
+                if (age.isNotEmpty()) {
                     Text(
-                        text = article.sourceName,
+                        text = age,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (article.isBreaking) RadarColors.BreakingRed else accent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = RadarColors.TextMuted,
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isBookmarked) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bookmark,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(11.dp),
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                    }
-                    if (age.isNotEmpty()) {
-                        Text(
-                            text = age,
-                            fontSize = 10.sp,
-                            color = RadarColors.TextMuted,
-                        )
-                    }
-                }
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = article.title,
-                fontSize = 13.sp,
-                lineHeight = 16.sp,
-                fontWeight = if (isRead) FontWeight.Normal else FontWeight.SemiBold,
-                color = if (isRead) RadarColors.TextSecondary else RadarColors.TextPrimary,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = article.title,
+            fontSize = 13.sp,
+            lineHeight = 16.sp,
+            fontWeight = if (isRead) FontWeight.Normal else FontWeight.SemiBold,
+            color = if (isRead) RadarColors.TextSecondary else RadarColors.TextPrimary,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

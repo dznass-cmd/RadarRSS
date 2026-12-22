@@ -65,6 +65,15 @@ android {
         debug {
             isDebuggable = true
         }
+        // Non-debuggable R8-minified build signed with debug key for smooth sideloading on Galaxy Watch 7
+        create("perf") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -96,6 +105,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    // Installs Compose AOT baseline profiles automatically for smoother 60 Hz Watch 7 scrolling.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // Compose for Wear OS
     implementation("androidx.wear.compose:compose-material:1.4.1")

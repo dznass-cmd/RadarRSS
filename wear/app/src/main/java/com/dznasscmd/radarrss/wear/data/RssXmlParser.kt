@@ -222,6 +222,9 @@ class RssXmlParser(
         private val WHITESPACE_REGEX = Pattern.compile("\\s+")
         private val IMG_SRC_REGEX = Pattern.compile("<img[^>]+src=[\"'](https?://[^\"'\\s>]+)[\"']", Pattern.CASE_INSENSITIVE)
         private val IMAGE_EXT_REGEX = Pattern.compile("\\.(jpg|jpeg|png|webp|avif|gif)(?:[?#]|$)", Pattern.CASE_INSENSITIVE)
+        private val CONTROL_CHARS_REGEX = Regex("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]")
+        private val DECIMAL_ENTITY_REGEX = Regex("&#(\\d+);")
+        private val HEX_ENTITY_REGEX = Regex("&#x([0-9a-fA-F]+);")
 
         private val DATE_FORMATS = listOf(
             "EEE, dd MMM yyyy HH:mm:ss Z",
@@ -236,9 +239,16 @@ class RssXmlParser(
             "yyyy-MM-dd",
         )
 
+        private val THREAD_LOCAL_FORMATTERS = ThreadLocal.withInitial {
+            val utc = TimeZone.getTimeZone("UTC")
+            DATE_FORMATS.map { pattern ->
+                SimpleDateFormat(pattern, Locale.US).apply { timeZone = utc }
+            }
+        }
+
         fun sanitizeXml(raw: String): String =
             raw.trimStart('\uFEFF', ' ', '\t', '\r', '\n')
-                .replace(Regex("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]"), "")
+                .replace(CONTROL_CHARS_REGEX, "")
 
         fun cleanText(input: String): String {
             if (input.isBlank()) return ""
@@ -249,8 +259,9 @@ class RssXmlParser(
             return WHITESPACE_REGEX.matcher(decodedAgain).replaceAll(" ").trim()
         }
 
-        fun decodeHtmlEntities(input: String): String =
-            input
+        fun decodeHtmlEntities(input: String): String {
+            if (input.indexOf('&') < 0) return input
+            val basic = input
                 .replace("&amp;", "&")
                 .replace("&lt;", "<")
                 .replace("&gt;", ">")
@@ -261,12 +272,14 @@ class RssXmlParser(
                 .replace("&hellip;", "…")
                 .replace("&mdash;", "—")
                 .replace("&ndash;", "–")
-                .replace(Regex("&#(\\d+);")) { match ->
-                    match.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: match.value
-                }
-                .replace(Regex("&#x([0-9a-fA-F]+);")) { match ->
-                    match.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: match.value
-                }
+            if (basic.indexOf("&#") < 0) return basic
+            val withDecimal = DECIMAL_ENTITY_REGEX.replace(basic) { match ->
+                match.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: match.value
+            }
+            return HEX_ENTITY_REGEX.replace(withDecimal) { match ->
+                match.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: match.value
+            }
+        }
 
         fun extractFirstImageUrl(html: String): String? {
             if (html.isBlank()) return null
@@ -289,10 +302,9 @@ class RssXmlParser(
         fun parseTimestamp(raw: String?): Long {
             if (raw.isNullOrBlank()) return 0L
             val candidate = raw.trim()
-            for (pattern in DATE_FORMATS) {
+            val formatters = THREAD_LOCAL_FORMATTERS.get() ?: return 0L
+            for (fmt in formatters) {
                 try {
-                    val fmt = SimpleDateFormat(pattern, Locale.US)
-                    fmt.timeZone = TimeZone.getTimeZone("UTC")
                     val parsed = fmt.parse(candidate)
                     if (parsed != null) return parsed.time
                 } catch (_: Exception) {

@@ -17,6 +17,8 @@ import androidx.navigation.navArgument
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.dznasscmd.radarrss.wear.model.FeedCategory
+import com.dznasscmd.radarrss.wear.model.WatchArticle
 import com.dznasscmd.radarrss.wear.ui.RadarWearViewModel
 import com.dznasscmd.radarrss.wear.ui.localizedContext
 import com.dznasscmd.radarrss.wear.ui.screens.ArticleScreen
@@ -42,10 +44,29 @@ class MainActivity : ComponentActivity() {
             val effectiveContext = remember(baseContext, state.settings.languageOverride) {
                 localizedContext(baseContext, state.settings.languageOverride)
             }
-            val effectiveLocale = remember(effectiveContext) {
-                effectiveContext.resources.configuration.locales[0] ?: Locale.getDefault()
+            val isPortuguese = remember(effectiveContext) {
+                val locale = effectiveContext.resources.configuration.locales[0] ?: Locale.getDefault()
+                locale.language.equals("pt", ignoreCase = true)
             }
-            val isPortuguese = effectiveLocale.language.equals("pt", ignoreCase = true)
+
+            // Memoize filtered list so loading/phone-status updates do not re-filter articles every frame.
+            val filteredArticles = remember(
+                state.articles,
+                state.selectedCategory,
+                state.unreadOnly,
+                state.bookmarkedIds,
+                state.readIds,
+            ) {
+                state.articles.filter { article ->
+                    val matchesCategory = when (state.selectedCategory) {
+                        FeedCategory.ALL -> true
+                        FeedCategory.BOOKMARKS -> state.bookmarkedIds.contains(article.id)
+                        else -> article.sourceCategory.equals(state.selectedCategory.key, ignoreCase = true)
+                    }
+                    val matchesRead = if (state.unreadOnly) !state.readIds.contains(article.id) else true
+                    matchesCategory && matchesRead
+                }
+            }
 
             CompositionLocalProvider(
                 LocalContext provides effectiveContext,
@@ -53,6 +74,22 @@ class MainActivity : ComponentActivity() {
             ) {
                 RadarWearTheme(accentOption = state.settings.accentColor) {
                     val navController = rememberSwipeDismissableNavController()
+
+                    val onArticleClick = remember(navController) {
+                        { article: WatchArticle ->
+                            viewModel.markRead(article.id, true)
+                            navController.navigate("article/${article.id}")
+                        }
+                    }
+                    val onCategoriesClick = remember(navController) {
+                        { navController.navigate("categories") }
+                    }
+                    val onSettingsClick = remember(navController) {
+                        { navController.navigate("settings") }
+                    }
+                    val onRefreshClick = remember {
+                        { viewModel.refreshAll() }
+                    }
 
                     // Deep-link straight into an article when tapped from the Wear OS Tile
                     LaunchedEffect(pendingArticleId) {
@@ -73,26 +110,25 @@ class MainActivity : ComponentActivity() {
                         composable("home") {
                             HomeScreen(
                                 state = state,
-                                filteredArticles = viewModel.filteredArticles(state),
+                                filteredArticles = filteredArticles,
                                 isPortuguese = isPortuguese,
-                                onArticleClick = { article ->
-                                    viewModel.markRead(article.id, true)
-                                    navController.navigate("article/${article.id}")
-                                },
-                                onCategoriesClick = { navController.navigate("categories") },
-                                onSettingsClick = { navController.navigate("settings") },
-                                onRefreshClick = { viewModel.refreshAll() },
+                                onArticleClick = onArticleClick,
+                                onCategoriesClick = onCategoriesClick,
+                                onSettingsClick = onSettingsClick,
+                                onRefreshClick = onRefreshClick,
                             )
                         }
 
                         composable("categories") {
                             CategoriesScreen(
                                 state = state,
-                                onSelectCategory = { category ->
-                                    viewModel.selectCategory(category)
-                                    navController.popBackStack()
+                                onSelectCategory = remember(navController) {
+                                    { category: FeedCategory ->
+                                        viewModel.selectCategory(category)
+                                        navController.popBackStack()
+                                    }
                                 },
-                                onToggleUnreadOnly = { viewModel.toggleUnreadOnly() },
+                                onToggleUnreadOnly = remember { { viewModel.toggleUnreadOnly() } },
                             )
                         }
 
@@ -101,35 +137,44 @@ class MainActivity : ComponentActivity() {
                             arguments = listOf(navArgument("articleId") { type = NavType.StringType }),
                         ) { backStackEntry ->
                             val articleId = backStackEntry.arguments?.getString("articleId").orEmpty()
-                            val article = viewModel.findArticleById(articleId)
+                            val article = remember(state.articles, articleId) {
+                                state.articles.firstOrNull { it.id == articleId }
+                            }
+                            val isRead = state.readIds.contains(articleId)
+                            val isBookmarked = state.bookmarkedIds.contains(articleId)
                             ArticleScreen(
                                 article = article,
-                                isRead = state.readIds.contains(articleId),
-                                isBookmarked = state.bookmarkedIds.contains(articleId),
+                                isRead = isRead,
+                                isBookmarked = isBookmarked,
                                 isPortuguese = isPortuguese,
-                                onToggleBookmark = { viewModel.toggleBookmark(articleId) },
-                                onToggleRead = {
-                                    val currentlyRead = state.readIds.contains(articleId)
-                                    viewModel.markRead(articleId, !currentlyRead)
+                                onToggleBookmark = remember(articleId) {
+                                    { viewModel.toggleBookmark(articleId) }
                                 },
-                                onOpenOnPhone = { target -> viewModel.openArticleOnPhone(target) },
+                                onToggleRead = remember(articleId, isRead) {
+                                    { viewModel.markRead(articleId, !isRead) }
+                                },
+                                onOpenOnPhone = remember {
+                                    { target: WatchArticle -> viewModel.openArticleOnPhone(target) }
+                                },
                             )
                         }
 
                         composable("settings") {
                             SettingsScreen(
                                 state = state,
-                                onSyncWithPhone = { viewModel.syncWithPhoneNow() },
-                                onSelectAccent = { option -> viewModel.setAccentColor(option) },
-                                onCycleLanguage = {
-                                    val next = when (state.settings.languageOverride) {
-                                        null -> "pt"
-                                        "pt" -> "en"
-                                        else -> null
+                                onSyncWithPhone = remember { { viewModel.syncWithPhoneNow() } },
+                                onSelectAccent = remember { { option -> viewModel.setAccentColor(option) } },
+                                onCycleLanguage = remember(state.settings.languageOverride) {
+                                    {
+                                        val next = when (state.settings.languageOverride) {
+                                            null -> "pt"
+                                            "pt" -> "en"
+                                            else -> null
+                                        }
+                                        viewModel.setLanguageOverride(next)
                                     }
-                                    viewModel.setLanguageOverride(next)
                                 },
-                                onClearReadHistory = { viewModel.clearReadHistory() },
+                                onClearReadHistory = remember { { viewModel.clearReadHistory() } },
                             )
                         }
                     }

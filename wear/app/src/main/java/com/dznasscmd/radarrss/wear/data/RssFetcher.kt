@@ -19,11 +19,11 @@ import java.net.URL
  */
 class RssFetcher(
     private val parser: RssXmlParser = RssXmlParser { Xml.newPullParser() },
-    private val connectTimeoutMs: Int = 7_000,
-    private val readTimeoutMs: Int = 9_000,
-    private val maxConcurrentRequests: Int = 4,
-    private val maxItemsPerFeed: Int = 8,
-    private val maxTotalArticles: Int = 80,
+    private val connectTimeoutMs: Int = 6_000,
+    private val readTimeoutMs: Int = 8_000,
+    private val maxConcurrentRequests: Int = 3,
+    private val maxItemsPerFeed: Int = 5,
+    private val maxTotalArticles: Int = 50,
 ) {
     data class FetchResult(
         val articles: List<WatchArticle>,
