@@ -47,22 +47,37 @@ jobs:
           name: wear-debug-${{ steps.meta.outputs.version }}
           path: Radar-RSS-Wear-${{ steps.meta.outputs.version }}-debug.apk
 
-      - name: Assemble signed release APK (when signing secrets are configured)
-        if: ${{ secrets.RADARRSS_KEYSTORE_BASE64 != '' && secrets.RADARRSS_STORE_PASSWORD != '' && secrets.RADARRSS_KEY_ALIAS != '' && secrets.RADARRSS_KEY_PASSWORD != '' }}
-        working-directory: wear
+      - name: Check release signing secrets
+        id: signing
         env:
+          RADARRSS_KEYSTORE_BASE64: ${{ secrets.RADARRSS_KEYSTORE_BASE64 }}
           RADARRSS_STORE_PASSWORD: ${{ secrets.RADARRSS_STORE_PASSWORD }}
           RADARRSS_KEY_ALIAS: ${{ secrets.RADARRSS_KEY_ALIAS }}
           RADARRSS_KEY_PASSWORD: ${{ secrets.RADARRSS_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.RADARRSS_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/radarrss.keystore"
+          if [ -n "$RADARRSS_KEYSTORE_BASE64" ] && [ -n "$RADARRSS_STORE_PASSWORD" ] && [ -n "$RADARRSS_KEY_ALIAS" ] && [ -n "$RADARRSS_KEY_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Assemble signed release APK (when signing secrets are configured)
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: wear
+        env:
+          RADARRSS_KEYSTORE_BASE64: ${{ secrets.RADARRSS_KEYSTORE_BASE64 }}
+          RADARRSS_STORE_PASSWORD: ${{ secrets.RADARRSS_STORE_PASSWORD }}
+          RADARRSS_KEY_ALIAS: ${{ secrets.RADARRSS_KEY_ALIAS }}
+          RADARRSS_KEY_PASSWORD: ${{ secrets.RADARRSS_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$RADARRSS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/radarrss.keystore"
           export RADARRSS_STORE_FILE="$RUNNER_TEMP/radarrss.keystore"
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Radar-RSS-Wear-${{ steps.meta.outputs.version }}-release.apk"
           rm -f "$RUNNER_TEMP/radarrss.keystore"
 
       - name: Upload Wear OS release APK artifact
-        if: ${{ secrets.RADARRSS_KEYSTORE_BASE64 != '' && secrets.RADARRSS_STORE_PASSWORD != '' && secrets.RADARRSS_KEY_ALIAS != '' && secrets.RADARRSS_KEY_PASSWORD != '' }}
+        if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: wear-release-${{ steps.meta.outputs.version }}
