@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Radar RSS</string>
+    <string name="tile_label">Radar RSS Manchetes</string>
+    <string name="tile_empty">Sem manchetes em cache. Toque em Abrir para sincronizar.</string>
+    <string name="tile_open_app">Abrir</string>
+    <string name="complication_label">Radar RSS Não Lidas</string>
+    <string name="complication_unread_desc">%1$d notícias não lidas</string>
+    <string name="complication_preview_headline">Últimas manchetes de tech e mundo</string>
+    <string name="complication_no_news">Tudo lido</string>
+
+    <string name="unread_count_badge">%1$d não lidas</string>
+    <string name="loading_feeds">Atualizando feeds…</string>
+    <string name="empty_articles">Nenhuma notícia encontrada para este filtro.</string>
+    <string name="error_fetch_feeds">Sem conexão com os feeds. Verifique o Wi-Fi ou o celular.</string>
+    <string name="article_not_found">Notícia não está mais no cache.</string>
+
+    <string name="action_refresh">Atualizar</string>
+    <string name="action_retry">Tentar novamente</string>
+    <string name="action_open_on_phone">Abrir no celular</string>
+    <string name="action_bookmark">Salvar</string>
+    <string name="action_remove_bookmark">Salvo</string>
+    <string name="action_mark_read">Marcar lida</string>
+    <string name="action_mark_unread">Marcar não lida</string>
+    <string name="action_sync_phone">Sincronizar celular</string>
+    <string name="action_clear_read">Limpar lidas</string>
+
+    <string name="toast_opened_on_phone">Enviado ao celular</string>
+    <string name="toast_open_phone_failed">Celular indisponível</string>
+
+    <string name="categories_title">Categorias</string>
+    <string name="filter_unread_only">Apenas não lidas</string>
+    <string name="filter_unread_short">Não lidas</string>
+    <string name="items_count">%1$d itens</string>
+
+    <string name="cat_all">Todas</string>
+    <string name="cat_bookmarks">Salvas</string>
+    <string name="cat_tech">Tech</string>
+    <string name="cat_brazil">Brasil</string>
+    <string name="cat_world">Mundo</string>
+    <string name="cat_finance">Economia</string>
+    <string name="cat_ai">IA</string>
+    <string name="cat_sports">Esportes</string>
+    <string name="cat_entertainment">Cultura</string>
+    <string name="cat_custom">Custom</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_accent_color">Cor de destaque</string>
+    <string name="settings_language">Idioma</string>
+    <string name="phone_connected">Celular conectado</string>
+    <string name="phone_standalone_mode">Modo RSS independente</string>
+    <string name="lang_system">Padrão do sistema</string>
+    <string name="lang_pt_br">Português (BR)</string>
+    <string name="lang_en">English</string>
+    <string name="settings_footer">%1$d feeds · v%2$s</string>
+</resources>

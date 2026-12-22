@@ -1,0 +1,236 @@
+package com.dznasscmd.radarrss.wear.ui.screens
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.MarkEmailRead
+import androidx.compose.material.icons.rounded.MarkEmailUnread
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.lazy.AutoCenteringParams
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Icon
+import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.PositionIndicator
+import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.Vignette
+import androidx.wear.compose.material.VignettePosition
+import com.dznasscmd.radarrss.wear.R
+import com.dznasscmd.radarrss.wear.model.WatchArticle
+import com.dznasscmd.radarrss.wear.ui.formatRelativeTime
+import com.dznasscmd.radarrss.wear.ui.theme.RadarColors
+
+@Composable
+fun ArticleScreen(
+    article: WatchArticle?,
+    isRead: Boolean,
+    isBookmarked: Boolean,
+    isPortuguese: Boolean,
+    onToggleBookmark: () -> Unit,
+    onToggleRead: () -> Unit,
+    onOpenOnPhone: (WatchArticle) -> Boolean,
+) {
+    val context = LocalContext.current
+    val listState = rememberScalingLazyListState()
+    val openedMsg = stringResource(R.string.toast_opened_on_phone)
+    val openFailedMsg = stringResource(R.string.toast_open_phone_failed)
+
+    Scaffold(
+        timeText = { TimeText() },
+        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
+        positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
+    ) {
+        if (article == null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RadarColors.Background),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.article_not_found),
+                    color = RadarColors.TextSecondary,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            return@Scaffold
+        }
+
+        val age = formatRelativeTime(article.timestamp, isPortuguese)
+
+        ScalingLazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(RadarColors.Background),
+            state = listState,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 28.dp),
+            autoCentering = AutoCenteringParams(itemIndex = 0),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = article.sourceName,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (article.isBreaking) RadarColors.BreakingRed else MaterialTheme.colors.primary,
+                    )
+                    if (age.isNotEmpty()) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = age,
+                            fontSize = 11.sp,
+                            color = RadarColors.TextMuted,
+                        )
+                    }
+                }
+            }
+
+            item {
+                Text(
+                    text = article.title,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RadarColors.TextPrimary,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            if (!article.author.isNullOrBlank()) {
+                item {
+                    Text(
+                        text = article.author,
+                        fontSize = 11.sp,
+                        color = RadarColors.TextMuted,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            if (article.snippet.isNotBlank()) {
+                item {
+                    Text(
+                        text = article.snippet,
+                        fontSize = 13.sp,
+                        lineHeight = 17.sp,
+                        color = RadarColors.TextSecondary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(2.dp)) }
+
+            item {
+                Chip(
+                    onClick = {
+                        val ok = onOpenOnPhone(article)
+                        Toast.makeText(
+                            context,
+                            if (ok) openedMsg else openFailedMsg,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.action_open_on_phone),
+                            fontSize = 12.sp,
+                        )
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = ChipDefaults.primaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            item {
+                Chip(
+                    onClick = onToggleBookmark,
+                    label = {
+                        Text(
+                            text = if (isBookmarked) {
+                                stringResource(R.string.action_remove_bookmark)
+                            } else {
+                                stringResource(R.string.action_bookmark)
+                            },
+                            fontSize = 12.sp,
+                        )
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = ChipDefaults.secondaryChipColors(backgroundColor = RadarColors.Surface),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            item {
+                Chip(
+                    onClick = onToggleRead,
+                    label = {
+                        Text(
+                            text = if (isRead) {
+                                stringResource(R.string.action_mark_unread)
+                            } else {
+                                stringResource(R.string.action_mark_read)
+                            },
+                            fontSize = 12.sp,
+                        )
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = if (isRead) Icons.Rounded.MarkEmailUnread else Icons.Rounded.MarkEmailRead,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = ChipDefaults.secondaryChipColors(backgroundColor = RadarColors.Surface),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}

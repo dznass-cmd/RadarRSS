@@ -24,6 +24,16 @@ import {
 import { selectNewsAlert } from './services/newsAlertPolicy';
 import { clusterNewsItems } from './services/clustering/newsClusterService';
 import { exportFeedsToOpml, parseOpml } from './services/opmlService';
+import {
+  attachWearSyncListeners,
+  isWearSyncAvailable,
+  pushArticlesToWatch,
+  pushBookmarksToWatch,
+  pushFeedsToWatch,
+  pushFullSnapshotToWatch,
+  pushReadIdsToWatch,
+  pushSettingsToWatch,
+} from './services/wearSyncService';
 import { getTranslation } from './i18n/translations';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -689,6 +699,85 @@ export default function App() {
       return [item, ...prev];
     });
   };
+
+  // --- Wear OS (Samsung Galaxy Watch 7) Companion Sync ---
+  const wearSnapshotRef = useRef({
+    feeds,
+    articles: allNewsItems,
+    settings,
+    bookmarkedIds,
+    readIds: archivedArticleIds,
+  });
+
+  useEffect(() => {
+    wearSnapshotRef.current = {
+      feeds,
+      articles: allNewsItems,
+      settings,
+      bookmarkedIds,
+      readIds: archivedArticleIds,
+    };
+  }, [feeds, allNewsItems, settings, bookmarkedIds, archivedArticleIds]);
+
+  useEffect(() => {
+    if (!isWearSyncAvailable()) return;
+    return attachWearSyncListeners({
+      onRequestSync: () => {
+        pushFullSnapshotToWatch(wearSnapshotRef.current).catch(() => {});
+      },
+      onToggleBookmark: (id, bookmarked) => {
+        setBookmarkedArticles((prev) => {
+          const exists = prev.some((b) => b.id === id);
+          if (!bookmarked) {
+            return exists ? prev.filter((b) => b.id !== id) : prev;
+          }
+          if (exists) return prev;
+          const match = wearSnapshotRef.current.articles.find((a) => a.id === id);
+          return match ? [match, ...prev] : prev;
+        });
+      },
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isWearSyncAvailable()) return;
+    const timer = window.setTimeout(() => {
+      pushFeedsToWatch(feeds).catch(() => {});
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [feeds]);
+
+  useEffect(() => {
+    if (!isWearSyncAvailable() || allNewsItems.length === 0) return;
+    const timer = window.setTimeout(() => {
+      pushArticlesToWatch(allNewsItems).catch(() => {});
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [allNewsItems]);
+
+  useEffect(() => {
+    if (!isWearSyncAvailable()) return;
+    const timer = window.setTimeout(() => {
+      pushSettingsToWatch(settings).catch(() => {});
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [settings]);
+
+  useEffect(() => {
+    if (!isWearSyncAvailable()) return;
+    const timer = window.setTimeout(() => {
+      pushBookmarksToWatch(bookmarkedIds).catch(() => {});
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [bookmarkedIds]);
+
+  useEffect(() => {
+    if (!isWearSyncAvailable()) return;
+    const timer = window.setTimeout(() => {
+      pushReadIdsToWatch(archivedArticleIds).catch(() => {});
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [archivedArticleIds]);
 
   // Filter items per Dynamic Block
   const getBlockNewsItems = useCallback((block: DynamicBlock): NewsItem[] => {
