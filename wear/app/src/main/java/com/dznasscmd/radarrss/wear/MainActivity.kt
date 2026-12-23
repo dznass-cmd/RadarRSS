@@ -23,6 +23,7 @@ import com.dznasscmd.radarrss.wear.ui.RadarWearViewModel
 import com.dznasscmd.radarrss.wear.ui.localizedContext
 import com.dznasscmd.radarrss.wear.ui.screens.ArticleScreen
 import com.dznasscmd.radarrss.wear.ui.screens.CategoriesScreen
+import com.dznasscmd.radarrss.wear.ui.screens.DiscoverFeedsScreen
 import com.dznasscmd.radarrss.wear.ui.screens.HomeScreen
 import com.dznasscmd.radarrss.wear.ui.screens.SettingsScreen
 import com.dznasscmd.radarrss.wear.ui.theme.RadarWearTheme
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val state by viewModel.uiState.collectAsState()
+            val discoveryState by viewModel.discoveryState.collectAsState()
             val pendingArticleId by deepLinkArticleId.collectAsState()
             val baseContext = LocalContext.current
             val effectiveContext = remember(baseContext, state.settings.languageOverride) {
@@ -83,6 +85,9 @@ class MainActivity : ComponentActivity() {
                     }
                     val onCategoriesClick = remember(navController) {
                         { navController.navigate("categories") }
+                    }
+                    val onDiscoverClick = remember(navController) {
+                        { navController.navigate("discover") }
                     }
                     val onSettingsClick = remember(navController) {
                         { navController.navigate("settings") }
@@ -129,6 +134,20 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onToggleUnreadOnly = remember { { viewModel.toggleUnreadOnly() } },
+                                onOpenDiscover = onDiscoverClick,
+                            )
+                        }
+
+                        composable("discover") {
+                            DiscoverFeedsScreen(
+                                state = state,
+                                discoveryState = discoveryState,
+                                onDiscoverUrl = remember { { input -> viewModel.discoverFeeds(input) } },
+                                onClearDiscovery = remember { { viewModel.clearDiscovery() } },
+                                onAddFeed = remember { { feed -> viewModel.addFeed(feed) } },
+                                onToggleFeedActive = remember { { id -> viewModel.toggleFeedActive(id) } },
+                                onRemoveFeed = remember { { id -> viewModel.removeFeed(id) } },
+                                onRestoreDefaults = remember { { viewModel.restoreDefaultFeeds() } },
                             )
                         }
 
@@ -164,6 +183,7 @@ class MainActivity : ComponentActivity() {
                             SettingsScreen(
                                 state = state,
                                 onSyncWithPhone = remember { { viewModel.syncWithPhoneNow() } },
+                                onOpenDiscover = onDiscoverClick,
                                 onSelectAccent = remember { { option -> viewModel.setAccentColor(option) } },
                                 onCycleLanguage = remember(state.settings.languageOverride) {
                                     {

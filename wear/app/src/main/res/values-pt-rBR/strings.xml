@@ -62,4 +62,23 @@
     <string name="notif_channel_name">Alertas de notícias</string>
     <string name="notif_channel_desc">Plantões e novas manchetes RSS no seu relógio</string>
     <string name="notif_action_open">Ler</string>
+
+    <string name="discover_title">Descobrir RSS</string>
+    <string name="discover_entry_hint">Catálogo e adicionar URL</string>
+    <string name="discover_add_url">Adicionar site ou URL</string>
+    <string name="discover_add_url_hint">Voz, teclado ou celular</string>
+    <string name="discover_input_prompt">Site ou URL do feed RSS</string>
+    <string name="discover_searching">Buscando feeds RSS…</string>
+    <string name="discover_error_invalid_url">URL inválida. Toque para fechar.</string>
+    <string name="discover_error_not_found">Nenhum RSS encontrado. Toque para fechar.</string>
+    <string name="discover_results_title">Encontrados (%1$d)</string>
+    <string name="discover_added">Adicionado</string>
+    <string name="discover_catalog_title">Feeds populares</string>
+    <string name="discover_added_tap_remove">Adicionado · toque para remover</string>
+    <string name="discover_tap_add">%1$s · toque para adicionar</string>
+    <string name="discover_my_feeds_title">Seus feeds (%1$d/%2$d ativos)</string>
+    <string name="discover_custom_tap_remove">Personalizado · toque para remover</string>
+    <string name="discover_active_tap_pause">Ativo · toque para pausar</string>
+    <string name="discover_paused_tap_enable">Pausado · toque para ativar</string>
+    <string name="discover_restore_defaults">Restaurar feeds padrão</string>
 </resources>

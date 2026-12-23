@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -59,6 +60,7 @@ fun CategoriesScreen(
     state: WatchUiState,
     onSelectCategory: (FeedCategory) -> Unit,
     onToggleUnreadOnly: () -> Unit,
+    onOpenDiscover: () -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
 
@@ -102,6 +104,35 @@ fun CategoriesScreen(
                         color = RadarColors.TextPrimary,
                     )
                 }
+            }
+
+            item(key = "open_discover") {
+                Chip(
+                    onClick = onOpenDiscover,
+                    label = {
+                        Text(
+                            text = stringResource(R.string.discover_title),
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    secondaryLabel = {
+                        Text(
+                            text = stringResource(R.string.discover_entry_hint),
+                            fontSize = 9.5.sp,
+                        )
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Explore,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = ChipDefaults.primaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             item(key = "unread_toggle") {

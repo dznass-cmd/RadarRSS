@@ -62,4 +62,23 @@
     <string name="notif_channel_name">News alerts</string>
     <string name="notif_channel_desc">Breaking news and new RSS headlines on your watch</string>
     <string name="notif_action_open">Read</string>
+
+    <string name="discover_title">Discover RSS</string>
+    <string name="discover_entry_hint">Catalog &amp; add URL</string>
+    <string name="discover_add_url">Add site or URL</string>
+    <string name="discover_add_url_hint">Voice, keyboard or phone</string>
+    <string name="discover_input_prompt">Site or RSS feed URL</string>
+    <string name="discover_searching">Finding RSS feeds…</string>
+    <string name="discover_error_invalid_url">Invalid URL. Tap to dismiss.</string>
+    <string name="discover_error_not_found">No RSS feed found. Tap to dismiss.</string>
+    <string name="discover_results_title">Found (%1$d)</string>
+    <string name="discover_added">Added</string>
+    <string name="discover_catalog_title">Popular feeds</string>
+    <string name="discover_added_tap_remove">Added · tap to remove</string>
+    <string name="discover_tap_add">%1$s · tap to add</string>
+    <string name="discover_my_feeds_title">Your feeds (%1$d/%2$d active)</string>
+    <string name="discover_custom_tap_remove">Custom · tap to remove</string>
+    <string name="discover_active_tap_pause">Active · tap to pause</string>
+    <string name="discover_paused_tap_enable">Paused · tap to enable</string>
+    <string name="discover_restore_defaults">Restore default feeds</string>
 </resources>

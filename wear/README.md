@@ -11,7 +11,8 @@ It lives in the separate `wear/` Gradle project so the existing Capacitor Androi
   - **Phone Companion Sync**: implements Google Play Services Wearable Data Layer (`WearDataListenerService` + `PhoneSyncManager`) to receive synced feeds, articles, settings, bookmarks, and read IDs from the paired RadarRSS Android phone app (`applicationId = com.dznasscmd.radarrss`).
 - **Circular AMOLED UI** (Jetpack Compose for Wear OS):
   - **Headlines**: breaking news highlights, unread dots, source + relative time, compact Coil thumbnails (`RGB_565`, downsampled `96×96`), quick Filter / Refresh / Settings controls.
-  - **Categories**: filter by category (Brazil, Tech, AI, World, Finance, Sports, Culture, Saved) plus an **Unread only** toggle.
+  - **Categories**: filter by category (Brazil, Tech, AI, World, Finance, Sports, Culture, Saved) plus an **Unread only** toggle and shortcut to **Discover RSS**.
+  - **Discover & Add RSS (`DiscoverFeedsScreen`)**: browse a curated global catalog (`FeedCatalog.kt`, 33+ feeds across Brazil, tech, AI, and world news) for one-tap install/remove, or add any website/feed URL via native Wear OS voice/keyboard/phone input with automatic RSS/Atom/RDF discovery (`RssDiscoveryEngine.kt`). Manage active/paused/custom feeds and restore defaults anytime.
   - **Quick Reader**: distraction-free summary view with optional hero image banner, **Open on phone** (`RemoteActivityHelper`), bookmark toggle, and mark read/unread.
   - **Settings**: phone connection status, manual sync, **Show images** toggle, **Notifications** toggle (breaking-only or all new headlines with Android 13+ permission prompt), 8 RadarRSS accent colors, runtime **PT-BR / EN / System** language switcher, and clear read history.
 - **Rich Notifications & Background Refresh**:

@@ -131,8 +131,9 @@ dependencies {
     // Battery-friendly periodic background refresh & breaking-news notifications
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
-    // Open article on paired phone & Wearable Data Layer sync
+    // Open article on paired phone, native text input & Wearable Data Layer sync
     implementation("androidx.wear:wear-remote-interactions:1.1.0")
+    implementation("androidx.wear:wear-input:1.1.0")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
 
     // Coroutines

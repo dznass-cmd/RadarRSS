@@ -11,7 +11,8 @@ O projeto fica na pasta separada `wear/` para manter o aplicativo Android atual 
   - **Sincronização com o celular**: implementa o Google Play Services Wearable Data Layer (`WearDataListenerService` + `PhoneSyncManager`) para receber feeds, notícias, configurações, favoritos e histórico de leitura do app Android (`applicationId = com.dznasscmd.radarrss`).
 - **Interface AMOLED Circular** (Jetpack Compose for Wear OS):
   - **Manchetes**: destaque para notícias urgentes, bolinha de não lida, fonte + tempo relativo, miniaturas leves via Coil (`RGB_565`, `96×96`) e atalhos rápidos para Categorias, Atualizar e Ajustes.
-  - **Categorias**: filtro por categoria (Brasil, Tech, IA, Mundo, Economia, Esportes, Cultura, Salvas) e opção **Apenas não lidas**.
+  - **Categorias**: filtro por categoria (Brasil, Tech, IA, Mundo, Economia, Esportes, Cultura, Salvas), opção **Apenas não lidas** e atalho para **Descobrir RSS**.
+  - **Descobrir e Adicionar RSS (`DiscoverFeedsScreen`)**: catálogo curado global (`FeedCatalog.kt`, 33+ feeds do Brasil, tech, IA e mundo) para adicionar/remover com um toque, ou adicione qualquer site/URL usando entrada nativa do relógio (voz, teclado ou celular) com auto-descoberta RSS/Atom/RDF (`RssDiscoveryEngine.kt`). Gerencie feeds ativos, pausados e personalizados ou restaure os padrões.
   - **Leitura rápida**: resumo limpo com imagem de capa opcional, botão **Abrir no celular** (`RemoteActivityHelper`), salvar/remover favorito e marcar como lida/não lida.
   - **Ajustes**: status de conexão com o celular, sincronização manual, chave **Mostrar imagens**, chave **Notificações** (apenas urgentes ou todas as novas, com pedido de permissão no Wear OS 4+/5), seletor com as 8 cores de destaque do RadarRSS, troca de idioma **PT-BR / EN / Sistema** e limpar histórico de lidas.
 - **Notificações com Imagem e Atualização em Segundo Plano**:

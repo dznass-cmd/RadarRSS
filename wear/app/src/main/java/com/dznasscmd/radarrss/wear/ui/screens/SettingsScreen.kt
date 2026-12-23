@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Sync
@@ -62,6 +63,7 @@ import com.dznasscmd.radarrss.wear.ui.theme.accentColorOf
 fun SettingsScreen(
     state: WatchUiState,
     onSyncWithPhone: () -> Unit,
+    onOpenDiscover: () -> Unit,
     onSelectAccent: (AccentOption) -> Unit,
     onCycleLanguage: () -> Unit,
     onToggleShowImages: (Boolean) -> Unit,
@@ -107,6 +109,34 @@ fun SettingsScreen(
                         color = RadarColors.TextPrimary,
                     )
                 }
+            }
+
+            // Discover & add RSS feeds
+            item(key = "open_discover") {
+                Chip(
+                    onClick = onOpenDiscover,
+                    label = {
+                        Text(
+                            text = stringResource(R.string.discover_title),
+                            fontSize = 12.sp,
+                        )
+                    },
+                    secondaryLabel = {
+                        Text(
+                            text = stringResource(R.string.discover_entry_hint),
+                            fontSize = 10.sp,
+                        )
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Explore,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = ChipDefaults.primaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             // Phone companion sync status & manual trigger

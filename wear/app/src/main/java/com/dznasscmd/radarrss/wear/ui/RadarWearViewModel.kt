@@ -30,9 +30,15 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
     private val cache = app.cacheStore
     private val fetcher = app.rssFetcher
     private val phoneSync = app.phoneSyncManager
+    private val discoveryEngine = com.dznasscmd.radarrss.wear.data.RssDiscoveryEngine()
 
     private val _uiState = MutableStateFlow(WatchUiState(isLoading = true))
     val uiState: StateFlow<WatchUiState> = _uiState.asStateFlow()
+
+    private val _discoveryState = MutableStateFlow<com.dznasscmd.radarrss.wear.data.DiscoveryResult>(
+        com.dznasscmd.radarrss.wear.data.DiscoveryResult.Idle
+    )
+    val discoveryState: StateFlow<com.dznasscmd.radarrss.wear.data.DiscoveryResult> = _discoveryState.asStateFlow()
 
     private var surfaceUpdateJob: Job? = null
 
@@ -260,6 +266,73 @@ class RadarWearViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(settings = updated) }
         viewModelScope.launch(Dispatchers.IO) {
             cache.saveSettings(updated)
+        }
+    }
+
+    fun discoverFeeds(rawInput: String) {
+        viewModelScope.launch {
+            _discoveryState.value = com.dznasscmd.radarrss.wear.data.DiscoveryResult.Searching
+            _discoveryState.value = discoveryEngine.discover(rawInput)
+        }
+    }
+
+    fun clearDiscovery() {
+        _discoveryState.value = com.dznasscmd.radarrss.wear.data.DiscoveryResult.Idle
+    }
+
+    fun addFeed(feed: com.dznasscmd.radarrss.wear.model.WatchFeed) {
+        val targetUrl = feed.url.lowercase().trimEnd('/')
+        var updatedList: List<com.dznasscmd.radarrss.wear.model.WatchFeed> = emptyList()
+        _uiState.update { state ->
+            val existingIndex = state.feeds.indexOfFirst { it.url.lowercase().trimEnd('/') == targetUrl }
+            updatedList = if (existingIndex >= 0) {
+                state.feeds.mapIndexed { idx, f -> if (idx == existingIndex) f.copy(active = true) else f }
+            } else {
+                listOf(feed.copy(active = true)) + state.feeds
+            }
+            state.copy(feeds = updatedList)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveFeeds(updatedList)
+            val fetched = fetcher.fetchFeeds(listOf(feed.copy(active = true)), _uiState.value.settings.breakingKeywords)
+            if (fetched.articles.isNotEmpty()) {
+                val merged = com.dznasscmd.radarrss.wear.data.RssFetcher.mergeAndSort(
+                    fetched.articles + _uiState.value.articles
+                )
+                cache.saveArticles(merged, SyncOrigin.STANDALONE)
+                _uiState.update { it.copy(articles = merged, lastUpdatedAt = System.currentTimeMillis()) }
+                scheduleSurfaceRefresh()
+            }
+        }
+    }
+
+    fun toggleFeedActive(feedId: String) {
+        var updatedList: List<com.dznasscmd.radarrss.wear.model.WatchFeed> = emptyList()
+        _uiState.update { state ->
+            updatedList = state.feeds.map { if (it.id == feedId) it.copy(active = !it.active) else it }
+            state.copy(feeds = updatedList)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveFeeds(updatedList)
+        }
+    }
+
+    fun removeFeed(feedId: String) {
+        var updatedList: List<com.dznasscmd.radarrss.wear.model.WatchFeed> = emptyList()
+        _uiState.update { state ->
+            updatedList = state.feeds.filterNot { it.id == feedId }
+            state.copy(feeds = updatedList)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveFeeds(updatedList)
+        }
+    }
+
+    fun restoreDefaultFeeds() {
+        val defaults = com.dznasscmd.radarrss.wear.data.DefaultFeeds.list
+        _uiState.update { it.copy(feeds = defaults) }
+        viewModelScope.launch(Dispatchers.IO) {
+            cache.saveFeeds(defaults)
         }
     }
 
