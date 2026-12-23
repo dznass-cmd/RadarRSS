@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Radar RSS</string>
+    <string name="tile_label">Radar RSS Headlines</string>
+    <string name="tile_empty">No cached headlines yet. Tap Open to sync feeds.</string>
+    <string name="tile_open_app">Open</string>
+    <string name="complication_label">Radar RSS Unread</string>
+    <string name="complication_unread_desc">%1$d unread news articles</string>
+    <string name="complication_preview_headline">Latest tech &amp; world headlines</string>
+    <string name="complication_no_news">All caught up</string>
+
+    <string name="unread_count_badge">%1$d unread</string>
+    <string name="loading_feeds">Updating feeds…</string>
+    <string name="empty_articles">No headlines found for this filter.</string>
+    <string name="error_fetch_feeds">Could not reach RSS feeds. Check Wi-Fi or phone connection.</string>
+    <string name="article_not_found">Article no longer in cache.</string>
+
+    <string name="action_refresh">Refresh</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_open_on_phone">Open on phone</string>
+    <string name="action_bookmark">Save</string>
+    <string name="action_remove_bookmark">Saved</string>
+    <string name="action_mark_read">Mark read</string>
+    <string name="action_mark_unread">Mark unread</string>
+    <string name="action_sync_phone">Sync phone</string>
+    <string name="action_clear_read">Clear read history</string>
+
+    <string name="toast_opened_on_phone">Sent to phone</string>
+    <string name="toast_open_phone_failed">Phone unavailable</string>
+
+    <string name="categories_title">Categories</string>
+    <string name="filter_unread_only">Unread only</string>
+    <string name="filter_unread_short">Unread</string>
+    <string name="items_count">%1$d items</string>
+
+    <string name="cat_all">All news</string>
+    <string name="cat_bookmarks">Saved</string>
+    <string name="cat_tech">Tech</string>
+    <string name="cat_brazil">Brazil</string>
+    <string name="cat_world">World</string>
+    <string name="cat_finance">Finance</string>
+    <string name="cat_ai">AI</string>
+    <string name="cat_sports">Sports</string>
+    <string name="cat_entertainment">Culture</string>
+    <string name="cat_custom">Custom</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_show_images">Show images</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notif_breaking_short">Breaking only</string>
+    <string name="settings_notif_all_short">All headlines</string>
+    <string name="settings_notify_all">All new headlines</string>
+    <string name="settings_accent_color">Accent color</string>
+    <string name="settings_language">Language</string>
+    <string name="phone_connected">Phone connected</string>
+    <string name="phone_standalone_mode">Standalone RSS mode</string>
+    <string name="lang_system">System default</string>
+    <string name="lang_pt_br">Português (BR)</string>
+    <string name="lang_en">English</string>
+    <string name="settings_footer">%1$d feeds · v%2$s</string>
+
+    <string name="notif_channel_name">News alerts</string>
+    <string name="notif_channel_desc">Breaking news and new RSS headlines on your watch</string>
+    <string name="notif_action_open">Read</string>
+
+    <string name="discover_title">Discover RSS</string>
+    <string name="discover_entry_hint">Catalog &amp; add URL</string>
+    <string name="discover_add_url">Add site or URL</string>
+    <string name="discover_add_url_hint">Voice, keyboard or phone</string>
+    <string name="discover_input_prompt">Site or RSS feed URL</string>
+    <string name="discover_searching">Finding RSS feeds…</string>
+    <string name="discover_error_invalid_url">Invalid URL. Tap to dismiss.</string>
+    <string name="discover_error_not_found">No RSS feed found. Tap to dismiss.</string>
+    <string name="discover_results_title">Found (%1$d)</string>
+    <string name="discover_added">Added</string>
+    <string name="discover_catalog_title">Popular feeds</string>
+    <string name="discover_added_tap_remove">Added · tap to remove</string>
+    <string name="discover_tap_add">%1$s · tap to add</string>
+    <string name="discover_my_feeds_title">Your feeds (%1$d/%2$d active)</string>
+    <string name="discover_custom_tap_remove">Custom · tap to remove</string>
+    <string name="discover_active_tap_pause">Active · tap to pause</string>
+    <string name="discover_paused_tap_enable">Paused · tap to enable</string>
+    <string name="discover_restore_defaults">Restore default feeds</string>
+</resources>

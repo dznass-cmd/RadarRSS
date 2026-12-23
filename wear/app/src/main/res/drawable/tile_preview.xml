@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="220dp"
+    android:viewportWidth="220"
+    android:viewportHeight="220">
+    <!-- AMOLED circular watch background -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M110,0 A110,110 0 1,0 110,220 A110,110 0 1,0 110,0 Z" />
+    <!-- Subtle border ring -->
+    <path
+        android:pathData="M110,4 A106,106 0 1,0 110,216 A106,106 0 1,0 110,4 Z"
+        android:strokeColor="#27272A"
+        android:strokeWidth="2" />
+    <!-- Accent dot header -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M82,29 A5,5 0 1,0 82,39 A5,5 0 1,0 82,29 Z" />
+    <path
+        android:fillColor="#F5F5F5"
+        android:pathData="M94,30h44v8h-44z" />
+    <!-- Card 1 -->
+    <path
+        android:fillColor="#18181B"
+        android:pathData="M28,54 h164 a10,10 0 0,1 10,10 v22 a10,10 0 0,1 -10,10 h-164 a10,10 0 0,1 -10,-10 v-22 a10,10 0 0,1 10,-10 z" />
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M30,64 h32 v5 h-32 z" />
+    <path
+        android:fillColor="#E4E4E7"
+        android:pathData="M30,75 h142 v7 h-142 z" />
+    <!-- Card 2 -->
+    <path
+        android:fillColor="#18181B"
+        android:pathData="M28,103 h164 a10,10 0 0,1 10,10 v22 a10,10 0 0,1 -10,10 h-164 a10,10 0 0,1 -10,-10 v-22 a10,10 0 0,1 10,-10 z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M30,113 h40 v5 h-40 z" />
+    <path
+        android:fillColor="#E4E4E7"
+        android:pathData="M30,124 h132 v7 h-132 z" />
+    <!-- Card 3 -->
+    <path
+        android:fillColor="#18181B"
+        android:pathData="M36,152 h148 a9,9 0 0,1 9,9 v12 a9,9 0 0,1 -9,9 h-148 a9,9 0 0,1 -9,-9 v-12 a9,9 0 0,1 9,-9 z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M40,162 h36 v5 h-36 z" />
+    <path
+        android:fillColor="#A1A1AA"
+        android:pathData="M40,171 h118 v5 h-118 z" />
+    <!-- Bottom pill button -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M78,191 h64 a10,10 0 0,1 10,10 v1 a10,10 0 0,1 -10,10 h-64 a10,10 0 0,1 -10,-10 v-1 a10,10 0 0,1 10,-10 z" />
+</vector>

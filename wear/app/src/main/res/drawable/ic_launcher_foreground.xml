@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Outer Ring -->
+    <path
+        android:pathData="M50,24 A26,26 0 1,0 50,76 A26,26 0 1,0 50,24 Z"
+        android:strokeColor="#40F59E0B"
+        android:strokeWidth="1.6" />
+    <!-- Middle Ring -->
+    <path
+        android:pathData="M50,32 A18,18 0 1,0 50,68 A18,18 0 1,0 50,32 Z"
+        android:strokeColor="#66F59E0B"
+        android:strokeWidth="1.6" />
+    <!-- Inner Ring -->
+    <path
+        android:pathData="M50,40 A10,10 0 1,0 50,60 A10,10 0 1,0 50,40 Z"
+        android:strokeColor="#99F59E0B"
+        android:strokeWidth="1.6" />
+    <!-- Crosshairs -->
+    <path
+        android:pathData="M50,22 L50,78 M22,50 L78,50"
+        android:strokeColor="#59F59E0B"
+        android:strokeWidth="1.1" />
+    <!-- Center Pulse Ring -->
+    <path
+        android:pathData="M50,43.5 A6.5,6.5 0 1,0 50,56.5 A6.5,6.5 0 1,0 50,43.5 Z"
+        android:strokeColor="#E6FBBF24"
+        android:strokeWidth="1.6" />
+    <!-- Center Core -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M50,46.2 A3.8,3.8 0 1,0 50,53.8 A3.8,3.8 0 1,0 50,46.2 Z" />
+    <!-- Live Blips matching public/favicon.svg -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M62.5,35.5 A3.2,3.2 0 1,0 62.5,41.9 A3.2,3.2 0 1,0 62.5,35.5 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M38.2,39 A2.5,2.5 0 1,0 38.2,44 A2.5,2.5 0 1,0 38.2,39 Z" />
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M61,58.5 A2.5,2.5 0 1,0 61,63.5 A2.5,2.5 0 1,0 61,58.5 Z" />
+</vector>

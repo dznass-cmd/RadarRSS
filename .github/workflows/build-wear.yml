@@ -1,0 +1,84 @@
+name: Build Wear OS APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'wear/**'
+      - '.github/workflows/build-wear.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-wear:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Run unit tests and assemble optimized perf APK
+        working-directory: wear
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon testDebugUnitTest assemblePerf
+
+      - name: Get version
+        id: meta
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Rename optimized APK
+        run: cp wear/app/build/outputs/apk/perf/app-perf.apk "Radar-RSS-Wear-${{ steps.meta.outputs.version }}-perf.apk"
+
+      - name: Upload Wear OS optimized APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wear-perf-${{ steps.meta.outputs.version }}
+          path: Radar-RSS-Wear-${{ steps.meta.outputs.version }}-perf.apk
+
+      - name: Check release signing secrets
+        id: signing
+        env:
+          RADARRSS_KEYSTORE_BASE64: ${{ secrets.RADARRSS_KEYSTORE_BASE64 }}
+          RADARRSS_STORE_PASSWORD: ${{ secrets.RADARRSS_STORE_PASSWORD }}
+          RADARRSS_KEY_ALIAS: ${{ secrets.RADARRSS_KEY_ALIAS }}
+          RADARRSS_KEY_PASSWORD: ${{ secrets.RADARRSS_KEY_PASSWORD }}
+        run: |
+          if [ -n "$RADARRSS_KEYSTORE_BASE64" ] && [ -n "$RADARRSS_STORE_PASSWORD" ] && [ -n "$RADARRSS_KEY_ALIAS" ] && [ -n "$RADARRSS_KEY_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Assemble signed release APK (when signing secrets are configured)
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: wear
+        env:
+          RADARRSS_KEYSTORE_BASE64: ${{ secrets.RADARRSS_KEYSTORE_BASE64 }}
+          RADARRSS_STORE_PASSWORD: ${{ secrets.RADARRSS_STORE_PASSWORD }}
+          RADARRSS_KEY_ALIAS: ${{ secrets.RADARRSS_KEY_ALIAS }}
+          RADARRSS_KEY_PASSWORD: ${{ secrets.RADARRSS_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$RADARRSS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/radarrss.keystore"
+          export RADARRSS_STORE_FILE="$RUNNER_TEMP/radarrss.keystore"
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Radar-RSS-Wear-${{ steps.meta.outputs.version }}-release.apk"
+          rm -f "$RUNNER_TEMP/radarrss.keystore"
+
+      - name: Upload Wear OS release APK artifact
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wear-release-${{ steps.meta.outputs.version }}
+          path: Radar-RSS-Wear-${{ steps.meta.outputs.version }}-release.apk
